@@ -4,6 +4,21 @@ Updated: 2026-12-08 (Europe/Berlin). Baseline audit: `66d0baa`.
 
 ## Stage and audit resolution
 
+Sprint 2 is in progress: a locked public-archive download/reconstruction/feature/
+walk-forward pipeline and Python tests are implemented. The declared dataset is
+BTCUSDT on Bybit linear and Binance USD-M for 2024-01-08..11. At protocol/code
+freeze, large archive downloads are still running and no real OOS model results
+have been calculated. `data/manifest.json` tracks verified completion; partial
+raw files are not treated as data. The original C++ results below are retained.
+
+Research policy and the pre-outcome native-depth coverage amendment are in
+`research/protocol.json` and `research/coverage_policy_note.md`. The research
+decoder has an explicit Bybit native top-500 window contract; C++ generic
+snapshot coverage remains unchanged. This source is about 100 ms cadence, so
+10/25/50 ms labels are resolution-limited. Without receive timestamps, the study
+can verify computational chronology under declared availability assumptions but
+cannot prove physical cross-venue causality.
+
 Sprint 1 core plus guarded feed/recovery integration implemented. No demonstrated
 P0/CRITICAL existed in the audit. All three P1/HIGH findings A-001, A-002 and A-003
 are addressed for the supported normalized feed -> guarded quote path. The lower

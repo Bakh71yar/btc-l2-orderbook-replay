@@ -3,7 +3,7 @@
 Updated: 2026-12-08. The Sprint 1 core is preserved and now integrated with an
 owner-driven recovery and quote-authorization layer. Session/generation handling,
 terminal loss, freshness and finite snapshot coverage are enforced by this layer.
-HTTP/WebSocket I/O, strategy, execution simulation and profitability remain future
+Live HTTP/WebSocket I/O, strategy, execution simulation and profitability remain future
 work. `AUDIT_LOG.md` records current finding status and verification evidence.
 
 Alignment isolates cursors, not all adjacent payload slots. Loaded/default-capacity
@@ -269,6 +269,74 @@ cost evidence, not a loaded-queue/default-capacity or live-latency guarantee.
 Use `scripts/run_benchmarks.py` for three externally time-bounded release runs
 and immutable summary/hash archives. No individual ordered samples are retained.
 
+## Offline archive research (Sprint 2)
+
+The Python research path is separate from the C++ quote-authorizing runtime.
+It downloads public historical files; it does not place orders or pretend an
+archive contains measured client receive timestamps.
+
+```mermaid
+flowchart LR
+  A[Bybit L2/trades and Binance BBO/trades archives] --> B[Resumable download, SHA and stream CRC]
+  B --> C[Immutable raw files and provenance manifest]
+  C --> D[Integer Bybit native-depth reconstruction]
+  C --> E[Publication/execution-time normalization]
+  D --> F[Strict past-asof features on 50ms grid]
+  E --> F
+  F --> G[Expanding earlier-day train, 1s purge]
+  G --> H[Next-day OOS predictions and controls]
+  H --> I[300s/900s block inference, multiplicity, plots]
+```
+
+Modules: `research/download.py`, `orderbook.py`, `flow.py`, `prepare.py`, and
+`evaluate.py`; `cache_archives.py` can decode verified files while later downloads
+continue. The locked protocol is `research/protocol.json`. Raw data, caches and
+daily Parquet are ignored by Git; manifests, quality records and reports are
+versioned. Reproduction commands and source contracts: `research/README.md`.
+
+The selected source products are Bybit linear BTCUSDT native orderbook500 deltas
+and individual trades, plus Binance USD-M BTCUSDT best-quote updates and trades.
+The Binance feed is BBO, not full depth; percent-band `bookDepth` is not substituted
+for L2. The declared sample is four consecutive UTC days, 2024-01-08..11, chosen
+for compatible public archive availability rather than predictive outcomes.
+
+Python reconstruction uses exact integer ticks/lots. Its named
+`bybit_native_window` policy follows the venue-maintained subscribed-depth view:
+full initial snapshot, complete atomic deltas, contiguous update IDs, monotone
+cross-sequence/time, positive fields, spread and exact advertised-depth counts.
+It never trims/fills missing levels. Count alone is not proof of prefix truth;
+this is an explicitly venue-specific contract supported by official documentation
+and an independent schema-only diagnostic. Generic initial-prefix mode and the
+C++ immutable snapshot bounds are unchanged. See `research/coverage_policy_note.md`.
+
+OBI uses K=1/5/10 and inverse-level weights. The unsigned VPIN-like feature averages
+20 completed equal-volume buckets from direct aggressor sides, with bucket volume
+calibrated only in the excluded first hour and frozen afterward. Its primary
+target is absolute future return. Leader returns use declared delays 0/10/50/100ms
+and own-return controls; primary delay is 50 ms. All feature inputs precede the
+anchor by at least the archive clock quantum. Trade publication delay is an
+assumed 100 ms, not a measured latency. Metadata records source timestamp types.
+
+Targets use last observed valid mids at/before t and t+h; no next-quote backfill.
+Invalid/stale states, recovery segments and long source gaps mask labels and past
+controls. Prior-day trade tails cover delayed arrivals and one-second flow
+windows at midnight. Calibration rows and training labels reaching OOS are
+excluded. Standardization/intercepts/ridge coefficients fit prior data only.
+The test suite includes future-input and future-label mutation checks.
+
+Models and horizons are fixed before results: expanding D1->D2, D1-2->D3,
+D1-3->D4; horizons 10/25/50/100/250/500/1000 ms. Paired loss block inference uses
+300-second UTC blocks with a fixed 900-second sensitivity, conditional on observed
+OOS days. Bonferroni covers all 21 primary signal/horizon cells. Few-day and long
+toxicity-dependence limits remain explicit; none of these statistics is PnL.
+
+This source's approximately 100 ms L2 cadence does not resolve genuine 10-50 ms
+underlying-book targets. Those cells are computed as held-feed diagnostics and
+cannot qualify as actionable subcadence evidence. Without synchronized collector
+receive times, computational no-lookahead under declared event-time assumptions
+does not establish physical cross-exchange causality. A future captured feed must
+validate actual availability, delays, clocks and execution costs.
+
 ## Strategy and accounting roadmap
 
 Future research, not executable Sprint 1 behavior:
@@ -292,6 +360,7 @@ Future research, not executable Sprint 1 behavior:
   adverse selection, inventory drift and fees. Use disjoint benchmark/time
   conventions to avoid counting the same markout and inventory move twice.
 
-No alpha, fees, trading simulator, historical dataset or PnL result is produced
-by this sprint. `PROJECT_STATE.md` records measured engineering evidence;
-`docs/RESEARCH.md` records sources and research limits.
+Sprint 2 adds historical data and prediction research, while fees, execution
+simulation, PnL and profitability remain untested. `PROJECT_STATE.md` records
+current execution and statistics; `research/README.md` documents the offline
+protocol and `docs/RESEARCH.md` retains the earlier engineering source review.

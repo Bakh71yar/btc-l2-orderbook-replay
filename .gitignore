@@ -1,4 +1,10 @@
 /build*/
 /.playwright-mcp/
+/.venv/
+/data/raw/
+/data/processed/
+/data/cache/
+__pycache__/
+.pytest_cache/
 /.DS_Store
 *.dSYM/
