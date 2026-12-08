@@ -1,23 +1,121 @@
 # Project State
 
-Updated: 2026-12-08 (Europe/Berlin). Baseline audit: `66d0baa`.
+Updated: 2026-12-09 (Europe/Berlin). Engineering baseline audit: `66d0baa`.
 
 ## Stage and audit resolution
 
-Sprint 2 is in progress: a locked public-archive download/reconstruction/feature/
-walk-forward pipeline and Python tests are implemented. The declared dataset is
-BTCUSDT on Bybit linear and Binance USD-M for 2024-01-08..11. At protocol/code
-freeze, large archive downloads are still running and no real OOS model results
-have been calculated. `data/manifest.json` tracks verified completion; partial
-raw files are not treated as data. The original C++ results below are retained.
+Sprint 2 complete: real public archives acquired, reconstructed and evaluated in
+one locked chronological research run. Code/protocol were committed as `97771e9`
+before real OOS model results. Real execution timestamps are retained in the run
+metadata; this documentation was finalized on 2026-12-09.
 
-Research policy and the pre-outcome native-depth coverage amendment are in
-`research/protocol.json` and `research/coverage_policy_note.md`. The research
-decoder has an explicit Bybit native top-500 window contract; C++ generic
-snapshot coverage remains unchanged. This source is about 100 ms cadence, so
-10/25/50 ms labels are resolution-limited. Without receive timestamps, the study
-can verify computational chronology under declared availability assumptions but
-cannot prove physical cross-venue causality.
+## Sprint 2 dataset and verification
+
+Target: Bybit linear BTCUSDT perpetual L2 snapshots/deltas and trades. Leader
+candidate: Binance USD-M BTCUSDT perpetual best quotes (BBO) and trades. Four
+consecutive daily archives, 2024-01-08..11, selected for compatible public archive
+availability rather than prediction outcomes. Binance BBO is not claimed to be
+full L2, and aggregate percentage-band bookDepth is not substituted for L2.
+
+| Verified item | Observed result |
+| --- | ---: |
+| Completed archives | 16 / 16 |
+| Compressed raw bytes | 2,892,998,014 |
+| Bybit L2 messages | 3,455,702 |
+| Bybit individual trades | 11,196,631 |
+| Binance BBO updates | 102,774,883 |
+| Binance individual trades | 27,607,119 |
+| Grid anchors after calibration exclusion | 6,839,997 |
+| Python tests | 86 passed before first real OOS run |
+| Walk-forward fold/model/horizon rows | 189 |
+| Pooled model/horizon rows | 63 |
+| Fixed 900s robustness rows | 21 |
+
+All files passed streaming ZIP/gzip CRC during acquisition; eight Binance hashes
+match official CHECKSUM files. All 16 raw hashes/sizes and retry ledgers were
+independently rechecked. Bybit hashes are local fingerprints, not published
+independent authenticity attestations. Four transient final-day HEAD/DNS errors
+were retried with the same dates/products, preserving initial errors. Provenance:
+`data/manifest.json`, `data/download_attempt_01.json`, and retry records.
+
+All recorded L2 messages passed the declared native-window sequence/time/spread/
+count checks. Positive publication-gap median is 100 ms and p99 is 104 ms on each
+day; D2/D4 maximum gaps are 5705/12430 ms. Structural validity is not uninterrupted
+wall-clock freshness: source gaps, stale prices, initial prefixes, recovery
+segments and unavailable labels were masked. Files start near UTC 00:00:01.073
+and include the following boundary snapshot; UTC grids and the one-second purge
+prevent training labels crossing the OOS boundary.
+
+The explicit Python `bybit_native_window` policy follows the maintained subscribed
+top-500 view, with exact depth and continuity checks and no trim/fill. Its pre-model
+coverage amendment and primary-source justification are recorded in
+`research/coverage_policy_note.md`. Generic initial-prefix mode and the C++ immutable
+coverage policy remain unchanged. Exact counts corroborate, not independently
+prove, upstream prefix truth. C++ source, tests and latency were not rerun or
+modified in Sprint 2; historical verified engineering results remain below.
+
+## Sprint 2 chronology and protocol
+
+50 ms anchor grid; horizons 10/25/50/100/250/500/1000 ms. OBI uses K=1/5/10 and
+weights 1/k; primary K=5. VPIN-like unsigned aggressor imbalance uses 20 completed
+volume buckets, with V=78.498283333333 BTC frozen from the excluded first UTC hour
+of D1 (volume divided by 60). No unfinished bucket or future-price classification
+is used. Initial calibration plus the assumed trade-publication delay is excluded.
+
+Features use strict past-asof timestamps. Trades assume 100 ms publication delay;
+leader delay 50 ms is primary, with fixed 0/10/100 ms sensitivities. These are
+assumptions, not measured latencies. Labels use last observed valid mids at/before
+t and t+h, never a later quote backfill. Future-input/future-label mutation tests,
+segment/gap masks and prior-day trade tails check computational chronology.
+
+Expanding train -> OOS: Jan08 -> Jan09; Jan08-09 -> Jan10; Jan08-10 -> Jan11.
+Training labels reaching OOS are purged using the maximum one-second horizon.
+Scales/intercepts/fixed ridge coefficients use earlier data only. No signal,
+sign, horizon, depth or delay was selected using OOS outcomes. Both model and
+control use the same valid observations. Primary family: 3 signals x 7 horizons,
+Bonferroni 21. Paired-loss uncertainty uses 300s UTC blocks and a predeclared 900s
+sensitivity, stratified by observed OOS day. Overlapping ticks are not independent
+samples; the pooled primary 300s/900s analyses have 864/288 time blocks.
+
+## Sprint 2 statistical results
+
+Representative predeclared 1000 ms horizon, pooled over three OOS days. IC is raw
+signal/target Pearson correlation. Improvement = 1 - MSE(signal+controls) /
+MSE(controls), i.e. relative MSE reduction, not an additive change in total R2.
+Directional controls: own past 100 ms return. VPIN absolute-return controls:
+own past absolute one-second return and trade intensity.
+
+| Primary signal | OOS N | Raw feature IC | Relative MSE reduction | 95% block CI, same units | Bonferroni p | Positive daily folds |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| OBI5 -> signed return | 5,183,361 | 0.146907 | 2.13948% | [1.72675%, 2.6852%] | 0.010495 | 3/3 |
+| Leader return, assumed 50ms delay -> signed return | 5,179,805 | 0.078869 | 0.33956% | [-0.14494%, 0.85560%] | 1 | 2/3 |
+| VPIN-like20 -> absolute return | 5,183,253 | 0.006253 | -0.06474% | [-0.13394%, 0.01290%] | 1 | 0/3 |
+
+OBI5 has positive paired improvement at 100/250/500/1000 ms: 4 of 12
+cadence-supported primary cells. All four retain the criterion under 900s blocks;
+at 1s the 900s CI is [1.63096%, 2.8608%]. The p=0.010495 value reaches the
+2000-draw bootstrap's Bonferroni-adjusted resolution floor; it is not ultra-precise
+external significance. Lead-lag has raw association but its incremental value is
+not confirmed after controls/multiplicity. VPIN adds no confirmed predictive
+value here and slightly worsens the point-estimate error at the supported horizons.
+The VPIN model's larger prediction IC must not be attributed to VPIN: the model
+also contains volatility/activity controls; the signal's own IC is only 0.006253.
+
+These are conditional, four-day archival findings, not regime-robust or profitable
+trading evidence. 300s/900s blocks may still understate persistent dependence;
+there are only three OOS days. At 10ms roughly 99.999% of recorded-price labels
+are zero due to the published feed cadence/phase. The 10/25/50ms cells are computed
+diagnostics, not resolved underlying-book returns or actionable alpha evidence.
+No observer receive timestamps or independently synchronized cross-venue clocks
+exist. Computational no-lookahead is checked under declared availability
+assumptions; physical cross-exchange causality is not fully proven.
+
+Artifacts: `results/sprint2/report.md`, `data_quality.md`, three inspected PNGs,
+fold/pooled metrics, coefficients, block errors, robustness CSV, exact source/input
+hashes and execution logs. Raw/processed data stay local and ignored by Git;
+metadata and results are versioned. Reproduction: `research/README.md`.
+
+## Sprint 1 guarded-core audit resolution (retained)
 
 Sprint 1 core plus guarded feed/recovery integration implemented. No demonstrated
 P0/CRITICAL existed in the audit. All three P1/HIGH findings A-001, A-002 and A-003
@@ -43,7 +141,7 @@ full depth/batch/error workload matrix (A-007). A-008 remains open: individual
 latency samples are not archived. A-009 is mitigated by the new external timeout
 runner; direct standalone binary loops remain unbounded. See AUDIT_LOG.md.
 
-## Build and verification
+## Prior C++ build and verification (unchanged)
 
 Fresh build directories: `build-fixes`, `build-fixes-asan`, `build-fixes-tsan`.
 All project targets use `-std=c++20 -O3 -march=native -Wall -Wextra -Wpedantic
@@ -73,7 +171,7 @@ references the prior verified M3/Mac15,12/16-GiB/128-byte-cache-line inventory; 
 was not queried again during this fix run. Current OS/compiler strings are in
 `environment.json`.
 
-## Latest measured latency (nanoseconds)
+## Last measured C++ latency (nanoseconds; unchanged)
 
 Canonical first of three new unsanitized release runs, selected by order rather
 than lowest latency. Previous Sprint 1 and audit records are retained unchanged.
@@ -127,18 +225,22 @@ snapshot. Caller times must share a local monotonic clock and thresholds need
 venue calibration. Poll/quotes must run before decisions; no background thread
 invalidates book state on behalf of an idle engine.
 
-Next: implement the venue I/O boundary servicing snapshot requests, captured
-replay, and live fault/cancellation integration. Extend allocation/performance
-validation for remaining P2 issues before deployment claims.
+Next: validate the fixed OBI model on new, longer independent periods before any
+parameter changes; capture synchronized receipt-time feeds to assess actual
+lead-lag and latency; then build conservative replay/fill/fee accounting and
+inventory-aware quoting. Venue I/O, cancellation integration and remaining C++
+allocation/performance validation are still required before deployment claims.
 
 ## Research hypothesis and results
 
 Inventory-aware passive quoting with imbalance/lead-lag remains an unproven
-hypothesis. Venue/instrument/fees/data are not selected; sequence semantics are
-Binance-Spot-compatible only. No private-firm strategy is attributed.
+hypothesis. Historical research venues/instrument/data are selected above; live
+venue integration, fee tier and execution model are unselected. The generic C++
+range contract is Binance-Spot-compatible, while the offline decoder implements
+its explicitly distinct Bybit native-depth contract. No private-firm strategy is attributed.
 
 | Research metric | Status |
 | --- | --- |
 | Net PnL / spread / adverse selection / inventory drift / fees | Not measured; no simulation |
 | Sharpe / Sortino / maximum drawdown / turnover | Not measured |
-| Train / chronological walk-forward OOS | Not performed |
+| Train / chronological walk-forward OOS | Sprint 2 completed: three frozen expanding-day folds; longer independent validation still required |

@@ -1,6 +1,6 @@
 # Architecture
 
-Updated: 2026-12-08. The Sprint 1 core is preserved and now integrated with an
+Updated: 2026-12-09. The Sprint 1 core is preserved and now integrated with an
 owner-driven recovery and quote-authorization layer. Session/generation handling,
 terminal loss, freshness and finite snapshot coverage are enforced by this layer.
 Live HTTP/WebSocket I/O, strategy, execution simulation and profitability remain future
@@ -269,7 +269,7 @@ cost evidence, not a loaded-queue/default-capacity or live-latency guarantee.
 Use `scripts/run_benchmarks.py` for three externally time-bounded release runs
 and immutable summary/hash archives. No individual ordered samples are retained.
 
-## Offline archive research (Sprint 2)
+## Offline archive research (Sprint 2; executed)
 
 The Python research path is separate from the C++ quote-authorizing runtime.
 It downloads public historical files; it does not place orders or pretend an
@@ -290,7 +290,7 @@ flowchart LR
 
 Modules: `research/download.py`, `orderbook.py`, `flow.py`, `prepare.py`, and
 `evaluate.py`; `cache_archives.py` can decode verified files while later downloads
-continue. The locked protocol is `research/protocol.json`. Raw data, caches and
+continue. The locked protocol is `research/protocol.json`, committed in `97771e9` before real OOS outcomes. Raw data, caches and
 daily Parquet are ignored by Git; manifests, quality records and reports are
 versioned. Reproduction commands and source contracts: `research/README.md`.
 
@@ -336,6 +336,16 @@ cannot qualify as actionable subcadence evidence. Without synchronized collector
 receive times, computational no-lookahead under declared event-time assumptions
 does not establish physical cross-exchange causality. A future captured feed must
 validate actual availability, delays, clocks and execution costs.
+
+## Observed research result and engineering boundary
+
+The single locked run produced 189 fold rows, 63 pooled rows and 21 fixed coarser-
+block sensitivity rows. OBI5's relative OOS MSE reduction at 1s is 2.13948%, with
+positive daily improvement in all three test days and survival of both block
+scales. Primary lead-lag and VPIN-like features did not demonstrate incremental
+value after controls/multiplicity. All horizon/depth/delay results, including
+negative and resolution-limited cells, remain in results/sprint2. No alpha model
+has been ported into live C++ quoting. This is a prediction result, not PnL.
 
 ## Strategy and accounting roadmap
 

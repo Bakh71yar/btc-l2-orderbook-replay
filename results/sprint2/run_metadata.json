@@ -1,0 +1,49 @@
+{
+  "started_utc": "2026-12-08T19:24:20.980543+00:00",
+  "preregistered_commit": "97771e9",
+  "command": "MPLCONFIGDIR=data/cache/matplotlib .venv/bin/python -m research.evaluate --processed data/processed --output results/sprint2",
+  "python": "3.12.14",
+  "platform": "macOS-15.0-arm64-arm-64bit",
+  "git_head": "97771e995cbf68341dde84b9e7c4e95151c27e45",
+  "input_manifest_sha256": "5adcc4684327afe9dbf7b7ed58b21c8b1f1a8236235ab288d52de9c2217650c3",
+  "quality_sha256": "ed60ac35c38a978c6f39cf862f75ae12ca6707ddd57c109adc9817d9fda187b8",
+  "source_frozen_before_real_oos_results": true,
+  "finished_utc": "2026-12-08T19:27:51.676491+00:00",
+  "evaluation_exit_code": 0,
+  "tests": {
+    "command": ".venv/bin/python -m pytest -q tests_python",
+    "passed": 86,
+    "when": "Before first real OOS model execution, at source/protocol commit97771e9",
+    "cpp_tests": "Not rerun in Sprint2; C++ sources unchanged from prior verified61-case suite"
+  },
+  "visual_qa": {
+    "plots_inspected": [
+      "predictive_power.png",
+      "oos_incremental_r2.png",
+      "fold_stability.png"
+    ],
+    "observation": "Rendered successfully; labels/axes and resolution shading checked; statistics were not selected from plot outcomes"
+  },
+  "independent_checks": [
+    "All16 raw files independently rehashed and acquisition ledgerchecked",
+    "All189fold/63pooled/21robustness rows independently reconciled againstblock sums, ratios, Bonferroni flags",
+    "Computational prefix/future-label mutation tests; no physical receive-time validation available"
+  ],
+  "artifact_sha256": {
+    "coefficients.csv": "e05e836c4fa48e1869939563258f55e3a0c6b147519a41c667ce5e396f7912d6",
+    "data_quality.md": "07425eb1d9e5f8b73fb8e4dff964b566ce77c5a9ae8c544720665ee06ca761b8",
+    "evaluation.log": "6154e12078b478153d94bf564e1462e64f71c983989d7a72cb453fc14e15b80c",
+    "fold_metrics.csv": "78178cf2748b56ded78f6b02774bcc66285c3839461cdd611b516e8e1dcb2457",
+    "fold_stability.png": "e2e6397dda9ae2a767450130f8c1fee1a2312d5c0daae05d53445af2bb7e85e7",
+    "loss_blocks.csv": "3ab3822ac6453ef9f12f3ff0e3603881aad81a57ac9e571021cc64d76e03cbfc",
+    "oos_incremental_r2.png": "7da897efd955dc21cb8b20ee5e1ea1ce5d0d1320cfb3434ba9d2d260bac6afa2",
+    "pooled_metrics.csv": "7e239630174aed5b2c385050a4e034af1e0daa3cf1b4f4d65c57bc66f16da7a5",
+    "predictive_power.png": "03c6fe222f2fc12687fa605b9a5e360890e8fc9fb2e71999820a7c455f875d18",
+    "preparation.log": "dcd91761e5855aba2dbba3870704e040f45940bbdd6babf47e0edfeb8f6eeddf",
+    "protocol.json": "08216c7405a521119cec80e2264ebbe0807b7008e37db3783e83e9116d16054a",
+    "report.md": "9f50c075e3b46f5ecfc62eb0e27cdef71f126d9f3fcb1e09279f91a9b68289ca",
+    "robustness_900s.csv": "1657da651e91e06cd6740ee07d20378c125a0ac7ccefa06f502ebc3c3e5c9b01",
+    "summary.json": "0363d92ed3edabcbcc9d952f0ab79d996e9368af35704c3c280b237a0c7d14f2"
+  },
+  "documentation_finalized_date": "2026-12-09"
+}

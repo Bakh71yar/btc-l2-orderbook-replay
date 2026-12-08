@@ -1,0 +1,474 @@
+{
+  "protocol_sha256": "6c2e54f1755141f44d8396918b2ea2c79a956598bb354779267bd54224dcbe50",
+  "manifest_sha256": "5adcc4684327afe9dbf7b7ed58b21c8b1f1a8236235ab288d52de9c2217650c3",
+  "source_sha256": {
+    "research/prepare.py": "a3e44a13de8bc8934043082dedd08c22db9155050d394883fcf08e592a9e8648",
+    "research/orderbook.py": "851aea61817b95a80ef63ae3225d19e85be5c4d6c4af35c9d04fb9bc96106a85",
+    "research/flow.py": "7686f9596010178d82d1b4a4a435ef4d1abf0a6ffbc006bc9dd74319b92ccbee"
+  },
+  "bucket_volume_btc": 78.49828333333333,
+  "calibration_end_ms": 1704675600000,
+  "time_claim": "exchange publication-time asof with declared latency assumptions, not observed receipt-time causality",
+  "days": {
+    "2024-01-08": {
+      "orderbook": {
+        "source": "data/raw/bybit/orderbook/BTCUSDT/2024-01-08_BTCUSDT_ob500.data.zip",
+        "symbol": "BTCUSDT",
+        "format": "Bybit v5 snapshot/delta JSONL ZIP",
+        "elapsed_seconds": 138.7739800409763,
+        "counts": {
+          "source_records": 863979,
+          "snapshots": 2,
+          "valid_records": 863979,
+          "deltas": 863977
+        },
+        "emitted_records": 863979,
+        "last_source_line": 863979,
+        "valid_fraction": 1.0,
+        "first_ts_ms": 1704672001072,
+        "last_ts_ms": 1704758401073,
+        "positive_cadence_ms": {
+          "min": 1.0,
+          "p50": 100.0,
+          "p90": 101.0,
+          "p99": 104.0,
+          "max": 600.0
+        },
+        "zero_time_differences": 0,
+        "gaps_over_1000ms": 0,
+        "gaps_over_5000ms": 0,
+        "bid_levels": {
+          "min": 500.0,
+          "p50": 500.0,
+          "p90": 500.0,
+          "p99": 500.0,
+          "max": 500.0
+        },
+        "ask_levels": {
+          "min": 500.0,
+          "p50": 500.0,
+          "p90": 500.0,
+          "p99": 500.0,
+          "max": 500.0
+        },
+        "counterexamples": [],
+        "price_scale": 10,
+        "quantity_scale": 1000,
+        "decision_depth": 10,
+        "coverage_policy": "bybit_native_window",
+        "coverage_contract": "Bybit subscribed native depth view: full snapshot and exactly advertised-depth sides after every atomic delta; verified venue semantics required; no truncation/filling",
+        "coverage_contract_sources": [
+          "https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook",
+          "https://bybit-exchange.github.io/docs/faq#how-can-i-process-websocket-snapshot-and-delta-messages",
+          "https://raw.githubusercontent.com/bybit-exchange/pybit/master/pybit/_websocket_stream.py"
+        ],
+        "coverage_contract_limitation": "Exact row counts corroborate the declared native-depth contract; they alone cannot prove that a malformed upstream feed contains the true top N levels",
+        "sequence_policy": "Conservative u==previous_u+1 for deltas, seq strictly increasing but not contiguous; snapshot resets",
+        "sequence_limitation": "Bybit describes u as update ID, not a universal gapless guarantee; this archive-specific conservative assumption may discard valid intervals",
+        "timestamp_policy": "Archive order preserved; invalid source-time regression quarantined at existing watermark; original timestamp saved separately",
+        "timestamp_limitations": "ts is exchange publication time, cts is matching-engine time; neither is local receive time. Below measured cadence, price targets are resolution-limited",
+        "zip_integrity": "ZIP CRC checked by reading the sole member to EOF"
+      },
+      "bybit_trades": {
+        "rows": 2391688,
+        "invalid_rows": 0,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "first_ts_ms": 1704672000305,
+        "last_ts_ms": 1704758399981,
+        "volume_btc": 228622.432,
+        "source_time": "execution",
+        "timestamp_order_policy": "stable execution-time canonicalization; no receive-time claim"
+      },
+      "binance_bookTicker": {
+        "rows": 19245805,
+        "first_ts_ms": 1704672000012,
+        "last_ts_ms": 1704758400005,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "update_id_regressions_in_file": 0,
+        "source_time": "exchange event/publication time",
+        "timestamp_order_policy": "stable event-time canonicalization; no receive-time claim"
+      },
+      "binance_trades": {
+        "rows": 5552927,
+        "invalid_rows": 0,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "first_ts_ms": 1704672000030,
+        "last_ts_ms": 1704758399952,
+        "volume_btc": 495087.983,
+        "source_time": "execution",
+        "timestamp_order_policy": "stable execution-time canonicalization; no receive-time claim"
+      },
+      "anchors": 1655997,
+      "processed_sha256": "5fa06069e7d32b8127492bd3f8f5e6c601d6ba25c71dfcab4cd6f5f24d1f2b06",
+      "features_missing_fraction": {
+        "obi5": 3.6231949695561044e-06,
+        "vpin": 0.026016351478897606,
+        "leader_ret_100ms_d50": 0.00039130505671205925
+      },
+      "label_nan_fraction": {
+        "10": 3.6231949695561044e-06,
+        "25": 5.434792454334156e-06,
+        "50": 5.434792454334156e-06,
+        "100": 7.246389939112209e-06,
+        "250": 1.2681182393446364e-05,
+        "500": 2.1739169817336625e-05,
+        "1000": 3.985514466511715e-05
+      },
+      "label_zero_fraction_finite": {
+        "10": 0.9999855071676114,
+        "25": 0.9568215470160412,
+        "50": 0.9426088836392534,
+        "100": 0.8852272212610621,
+        "250": 0.7931956743334444,
+        "500": 0.6847051349639273,
+        "1000": 0.54289882851399
+      },
+      "vpin_completed_buckets_cumulative": 2852
+    },
+    "2024-01-09": {
+      "orderbook": {
+        "source": "data/raw/bybit/orderbook/BTCUSDT/2024-01-09_BTCUSDT_ob500.data.zip",
+        "symbol": "BTCUSDT",
+        "format": "Bybit v5 snapshot/delta JSONL ZIP",
+        "elapsed_seconds": 128.4873532919737,
+        "counts": {
+          "source_records": 863872,
+          "snapshots": 2,
+          "valid_records": 863872,
+          "deltas": 863870
+        },
+        "emitted_records": 863872,
+        "last_source_line": 863872,
+        "valid_fraction": 1.0,
+        "first_ts_ms": 1704758401073,
+        "last_ts_ms": 1704844801073,
+        "positive_cadence_ms": {
+          "min": 1.0,
+          "p50": 100.0,
+          "p90": 101.0,
+          "p99": 104.0,
+          "max": 5705.0
+        },
+        "zero_time_differences": 0,
+        "gaps_over_1000ms": 2,
+        "gaps_over_5000ms": 2,
+        "bid_levels": {
+          "min": 500.0,
+          "p50": 500.0,
+          "p90": 500.0,
+          "p99": 500.0,
+          "max": 500.0
+        },
+        "ask_levels": {
+          "min": 500.0,
+          "p50": 500.0,
+          "p90": 500.0,
+          "p99": 500.0,
+          "max": 500.0
+        },
+        "counterexamples": [],
+        "price_scale": 10,
+        "quantity_scale": 1000,
+        "decision_depth": 10,
+        "coverage_policy": "bybit_native_window",
+        "coverage_contract": "Bybit subscribed native depth view: full snapshot and exactly advertised-depth sides after every atomic delta; verified venue semantics required; no truncation/filling",
+        "coverage_contract_sources": [
+          "https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook",
+          "https://bybit-exchange.github.io/docs/faq#how-can-i-process-websocket-snapshot-and-delta-messages",
+          "https://raw.githubusercontent.com/bybit-exchange/pybit/master/pybit/_websocket_stream.py"
+        ],
+        "coverage_contract_limitation": "Exact row counts corroborate the declared native-depth contract; they alone cannot prove that a malformed upstream feed contains the true top N levels",
+        "sequence_policy": "Conservative u==previous_u+1 for deltas, seq strictly increasing but not contiguous; snapshot resets",
+        "sequence_limitation": "Bybit describes u as update ID, not a universal gapless guarantee; this archive-specific conservative assumption may discard valid intervals",
+        "timestamp_policy": "Archive order preserved; invalid source-time regression quarantined at existing watermark; original timestamp saved separately",
+        "timestamp_limitations": "ts is exchange publication time, cts is matching-engine time; neither is local receive time. Below measured cadence, price targets are resolution-limited",
+        "zip_integrity": "ZIP CRC checked by reading the sole member to EOF"
+      },
+      "bybit_trades": {
+        "rows": 2710998,
+        "invalid_rows": 0,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "first_ts_ms": 1704758400157,
+        "last_ts_ms": 1704844799833,
+        "volume_btc": 237993.417,
+        "source_time": "execution",
+        "timestamp_order_policy": "stable execution-time canonicalization; no receive-time claim"
+      },
+      "binance_bookTicker": {
+        "rows": 22767271,
+        "first_ts_ms": 1704758400008,
+        "last_ts_ms": 1704844800005,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "update_id_regressions_in_file": 0,
+        "source_time": "exchange event/publication time",
+        "timestamp_order_policy": "stable event-time canonicalization; no receive-time claim"
+      },
+      "binance_trades": {
+        "rows": 5975796,
+        "invalid_rows": 0,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "first_ts_ms": 1704758402592,
+        "last_ts_ms": 1704844799759,
+        "volume_btc": 513362.773,
+        "source_time": "execution",
+        "timestamp_order_policy": "stable execution-time canonicalization; no receive-time claim"
+      },
+      "anchors": 1728000,
+      "processed_sha256": "56c31d47a84c4682a77d723fa11ffc9c5429dd39b1a042007b04715165e73bcc",
+      "features_missing_fraction": {
+        "obi5": 0.00012962962962962963,
+        "vpin": 0.00012962962962962963,
+        "leader_ret_100ms_d50": 0.0007471064814814815
+      },
+      "label_nan_fraction": {
+        "10": 0.00012962962962962963,
+        "25": 0.00013078703703703703,
+        "50": 0.00013078703703703703,
+        "100": 0.00013194444444444443,
+        "250": 0.00013541666666666666,
+        "500": 0.00014120370370370372,
+        "1000": 0.00015277777777777777
+      },
+      "label_zero_fraction_finite": {
+        "10": 0.9999907395403108,
+        "25": 0.9510595714485807,
+        "50": 0.9364581247315911,
+        "100": 0.8729253628372262,
+        "250": 0.7844991740779712,
+        "500": 0.6785066872868623,
+        "1000": 0.5350111359605866
+      },
+      "vpin_completed_buckets_cumulative": 5884
+    },
+    "2024-01-10": {
+      "orderbook": {
+        "source": "data/raw/bybit/orderbook/BTCUSDT/2024-01-10_BTCUSDT_ob500.data.zip",
+        "symbol": "BTCUSDT",
+        "format": "Bybit v5 snapshot/delta JSONL ZIP",
+        "elapsed_seconds": 154.25432366601308,
+        "counts": {
+          "source_records": 863994,
+          "snapshots": 2,
+          "valid_records": 863994,
+          "deltas": 863992
+        },
+        "emitted_records": 863994,
+        "last_source_line": 863994,
+        "valid_fraction": 1.0,
+        "first_ts_ms": 1704844801073,
+        "last_ts_ms": 1704931201072,
+        "positive_cadence_ms": {
+          "min": 1.0,
+          "p50": 100.0,
+          "p90": 101.0,
+          "p99": 104.0,
+          "max": 204.0
+        },
+        "zero_time_differences": 0,
+        "gaps_over_1000ms": 0,
+        "gaps_over_5000ms": 0,
+        "bid_levels": {
+          "min": 500.0,
+          "p50": 500.0,
+          "p90": 500.0,
+          "p99": 500.0,
+          "max": 500.0
+        },
+        "ask_levels": {
+          "min": 500.0,
+          "p50": 500.0,
+          "p90": 500.0,
+          "p99": 500.0,
+          "max": 500.0
+        },
+        "counterexamples": [],
+        "price_scale": 10,
+        "quantity_scale": 1000,
+        "decision_depth": 10,
+        "coverage_policy": "bybit_native_window",
+        "coverage_contract": "Bybit subscribed native depth view: full snapshot and exactly advertised-depth sides after every atomic delta; verified venue semantics required; no truncation/filling",
+        "coverage_contract_sources": [
+          "https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook",
+          "https://bybit-exchange.github.io/docs/faq#how-can-i-process-websocket-snapshot-and-delta-messages",
+          "https://raw.githubusercontent.com/bybit-exchange/pybit/master/pybit/_websocket_stream.py"
+        ],
+        "coverage_contract_limitation": "Exact row counts corroborate the declared native-depth contract; they alone cannot prove that a malformed upstream feed contains the true top N levels",
+        "sequence_policy": "Conservative u==previous_u+1 for deltas, seq strictly increasing but not contiguous; snapshot resets",
+        "sequence_limitation": "Bybit describes u as update ID, not a universal gapless guarantee; this archive-specific conservative assumption may discard valid intervals",
+        "timestamp_policy": "Archive order preserved; invalid source-time regression quarantined at existing watermark; original timestamp saved separately",
+        "timestamp_limitations": "ts is exchange publication time, cts is matching-engine time; neither is local receive time. Below measured cadence, price targets are resolution-limited",
+        "zip_integrity": "ZIP CRC checked by reading the sole member to EOF"
+      },
+      "bybit_trades": {
+        "rows": 3254721,
+        "invalid_rows": 0,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "first_ts_ms": 1704844800292,
+        "last_ts_ms": 1704931199782,
+        "volume_btc": 322480.711,
+        "source_time": "execution",
+        "timestamp_order_policy": "stable execution-time canonicalization; no receive-time claim"
+      },
+      "binance_bookTicker": {
+        "rows": 27295396,
+        "first_ts_ms": 1704844800005,
+        "last_ts_ms": 1704931199899,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "update_id_regressions_in_file": 0,
+        "source_time": "exchange event/publication time",
+        "timestamp_order_policy": "stable event-time canonicalization; no receive-time claim"
+      },
+      "binance_trades": {
+        "rows": 7930762,
+        "invalid_rows": 0,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "first_ts_ms": 1704844800013,
+        "last_ts_ms": 1704931199575,
+        "volume_btc": 668657.4739999999,
+        "source_time": "execution",
+        "timestamp_order_policy": "stable execution-time canonicalization; no receive-time claim"
+      },
+      "anchors": 1728000,
+      "processed_sha256": "589397ecb551a9f7d9e04055ad61f9406ddead42daf3fdd2ebedbfb07efca5f4",
+      "features_missing_fraction": {
+        "obi5": 1.273148148148148e-05,
+        "vpin": 1.273148148148148e-05,
+        "leader_ret_100ms_d50": 0.0005231481481481481
+      },
+      "label_nan_fraction": {
+        "10": 1.273148148148148e-05,
+        "25": 1.273148148148148e-05,
+        "50": 1.273148148148148e-05,
+        "100": 1.273148148148148e-05,
+        "250": 1.273148148148148e-05,
+        "500": 1.273148148148148e-05,
+        "1000": 1.273148148148148e-05
+      },
+      "label_zero_fraction_finite": {
+        "10": 0.9999878470674974,
+        "25": 0.9274840304679804,
+        "50": 0.9064438320395283,
+        "100": 0.8129015531447739,
+        "250": 0.6966847957555015,
+        "500": 0.576058838712067,
+        "1000": 0.4377272164344685
+      },
+      "vpin_completed_buckets_cumulative": 9992
+    },
+    "2024-01-11": {
+      "orderbook": {
+        "source": "data/raw/bybit/orderbook/BTCUSDT/2024-01-11_BTCUSDT_ob500.data.zip",
+        "symbol": "BTCUSDT",
+        "format": "Bybit v5 snapshot/delta JSONL ZIP",
+        "elapsed_seconds": 137.08619904200896,
+        "counts": {
+          "source_records": 863857,
+          "snapshots": 3,
+          "valid_records": 863857,
+          "deltas": 863854
+        },
+        "emitted_records": 863857,
+        "last_source_line": 863857,
+        "valid_fraction": 1.0,
+        "first_ts_ms": 1704931201072,
+        "last_ts_ms": 1705017601002,
+        "positive_cadence_ms": {
+          "min": 2.0,
+          "p50": 100.0,
+          "p90": 101.0,
+          "p99": 104.0,
+          "max": 12430.0
+        },
+        "zero_time_differences": 1,
+        "gaps_over_1000ms": 1,
+        "gaps_over_5000ms": 1,
+        "bid_levels": {
+          "min": 500.0,
+          "p50": 500.0,
+          "p90": 500.0,
+          "p99": 500.0,
+          "max": 500.0
+        },
+        "ask_levels": {
+          "min": 500.0,
+          "p50": 500.0,
+          "p90": 500.0,
+          "p99": 500.0,
+          "max": 500.0
+        },
+        "counterexamples": [],
+        "price_scale": 10,
+        "quantity_scale": 1000,
+        "decision_depth": 10,
+        "coverage_policy": "bybit_native_window",
+        "coverage_contract": "Bybit subscribed native depth view: full snapshot and exactly advertised-depth sides after every atomic delta; verified venue semantics required; no truncation/filling",
+        "coverage_contract_sources": [
+          "https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook",
+          "https://bybit-exchange.github.io/docs/faq#how-can-i-process-websocket-snapshot-and-delta-messages",
+          "https://raw.githubusercontent.com/bybit-exchange/pybit/master/pybit/_websocket_stream.py"
+        ],
+        "coverage_contract_limitation": "Exact row counts corroborate the declared native-depth contract; they alone cannot prove that a malformed upstream feed contains the true top N levels",
+        "sequence_policy": "Conservative u==previous_u+1 for deltas, seq strictly increasing but not contiguous; snapshot resets",
+        "sequence_limitation": "Bybit describes u as update ID, not a universal gapless guarantee; this archive-specific conservative assumption may discard valid intervals",
+        "timestamp_policy": "Archive order preserved; invalid source-time regression quarantined at existing watermark; original timestamp saved separately",
+        "timestamp_limitations": "ts is exchange publication time, cts is matching-engine time; neither is local receive time. Below measured cadence, price targets are resolution-limited",
+        "zip_integrity": "ZIP CRC checked by reading the sole member to EOF"
+      },
+      "bybit_trades": {
+        "rows": 2839224,
+        "invalid_rows": 0,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "first_ts_ms": 1704931200246,
+        "last_ts_ms": 1705017599120,
+        "volume_btc": 271464.98600000003,
+        "source_time": "execution",
+        "timestamp_order_policy": "stable execution-time canonicalization; no receive-time claim"
+      },
+      "binance_bookTicker": {
+        "rows": 33466411,
+        "first_ts_ms": 1704931200035,
+        "last_ts_ms": 1705017599931,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "update_id_regressions_in_file": 0,
+        "source_time": "exchange event/publication time",
+        "timestamp_order_policy": "stable event-time canonicalization; no receive-time claim"
+      },
+      "binance_trades": {
+        "rows": 8147634,
+        "invalid_rows": 0,
+        "timestamp_regressions_before_event_time_sort": 0,
+        "first_ts_ms": 1704931200029,
+        "last_ts_ms": 1705017599922,
+        "volume_btc": 596698.379,
+        "source_time": "execution",
+        "timestamp_order_policy": "stable execution-time canonicalization; no receive-time claim"
+      },
+      "anchors": 1728000,
+      "processed_sha256": "511242272ceae2f9ead6b11a0bde8c9f212dd4e9975b0faa95c82ed5e24bd16d",
+      "features_missing_fraction": {
+        "obi5": 0.00015104166666666667,
+        "vpin": 0.00015104166666666667,
+        "leader_ret_100ms_d50": 0.0008130787037037037
+      },
+      "label_nan_fraction": {
+        "10": 0.00015104166666666667,
+        "25": 0.00015162037037037037,
+        "50": 0.00015162037037037037,
+        "100": 0.00015219907407407407,
+        "250": 0.00015393518518518518,
+        "500": 0.0001568287037037037,
+        "1000": 0.00016261574074074073
+      },
+      "label_zero_fraction_finite": {
+        "10": 0.934939247189535,
+        "25": 0.9249243808957145,
+        "50": 0.9216559455195175,
+        "100": 0.8433129579328336,
+        "250": 0.7371290951037602,
+        "500": 0.623277145894987,
+        "1000": 0.48559401152617987
+      },
+      "vpin_completed_buckets_cumulative": 13450
+    }
+  }
+}

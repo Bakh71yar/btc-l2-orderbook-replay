@@ -7,6 +7,13 @@ enforced decision-depth coverage. Deterministic tests and release microbenchmark
 exercise these contracts. No live HTTP/WebSocket client, trading gateway,
 execution simulator or demonstrated alpha exists yet.
 
+Sprint 2 adds real BTCUSDT archive research on Bybit/Binance for four consecutive
+days, with past-only features, purged expanding-window OOS evaluation and locked
+model choices. See [research reproduction](research/README.md),
+[actual results](results/sprint2/report.md) and [data quality](results/sprint2/data_quality.md).
+The recorded L2 feed is about 100 ms cadence; subcadence labels and unavailable
+observer receive times limit interpretation. Prediction evidence is not PnL.
+
 ## Build and test
 
 Requirements: CMake >= 3.20, GCC/Clang with C++20, standard library and threads.

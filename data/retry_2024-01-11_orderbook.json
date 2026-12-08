@@ -1,0 +1,21 @@
+{
+  "date": "2024-01-11",
+  "symbol": "BTCUSDT",
+  "venue": "bybit",
+  "market": "linear",
+  "kind": "orderbook",
+  "url": "https://quote-saver.bycsi.com/orderbook/linear/BTCUSDT/2024-01-11_BTCUSDT_ob500.data.zip",
+  "relative_path": "bybit/orderbook/BTCUSDT/2024-01-11_BTCUSDT_ob500.data.zip",
+  "path": "data/raw/bybit/orderbook/BTCUSDT/2024-01-11_BTCUSDT_ob500.data.zip",
+  "status": "complete",
+  "head_length": 309735533,
+  "etag": "\"9f964cf56f41cbcbfc561bbbb3e71ac6\"",
+  "last_modified": "Fri, 12 Jan 2024 00:11:05 GMT",
+  "official_sha256": null,
+  "checksum_source": null,
+  "downloaded_utc": "2026-12-08T19:16:04.325966+00:00",
+  "bytes": 309735533,
+  "sha256": "ab7b0778d21caf0bcc2d96fdea3954b209740ca0d2583327a2249f935eb9a502",
+  "crc_verified": true,
+  "elapsed_seconds": 103.534
+}

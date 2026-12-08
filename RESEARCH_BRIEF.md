@@ -1,89 +1,106 @@
 # Research Brief
 
-Updated: 2026-12-08. Stage: Sprint 1 engineering baseline; no trading results.
+Updated: 2026-12-09. Sprint 2: engineering core plus real-data prediction study.
+No live trading, execution PnL or profitability result.
 
-Audit resolution: all three P1/HIGH guarded-path findings A-001..003 addressed;
-no P0/CRITICAL was demonstrated. Fatal UBSan gate A-004 is fixed. Remaining
-allocation/performance evidence gaps and per-sample/standalone-loop limitations
-are listed in AUDIT_LOG.md. Real HTTP/WebSocket/gateway integration is not built.
+## Question and implemented evidence
 
-## Question
+Can local depth and cross-venue information improve inventory-aware passive
+quoting after realistic execution costs? Sprint 1 supplies a C++20 int64,
+fixed-capacity, transactional L2/SPSC/recovery core. Sprint 2 tests whether the
+proposed signals predict recorded future mid changes before building execution.
+No private Quadrature architecture or strategy is attributed.
 
-Can local depth imbalance and cross-market information improve the net performance
-of inventory-aware passive quoting under conservative execution assumptions?
+Engineering baseline: 61 cases / 1,279,873 assertions previously passed in release,
+ASan/fatal-UBSan and TSan. P1 recovery/loss/coverage guards are addressed. The C++
+code and prior latency were unchanged in Sprint 2; allocation/loaded-queue evidence
+gaps remain documented. Python research has 86 passed tests and independent
+arithmetic/provenance checks, not formal verification or external market validation.
 
-## Implemented engineering baseline
+## Real dataset and locked design
 
-C++20 market-by-price book with int64 tick/lot levels, fixed sorted arrays,
-whole-event transactions through two inline banks, inclusive sequence checking,
-and fail-closed snapshot recovery. One owner consumes complete normalized events
-through a bounded lock-free SPSC with acquire/release publication and reclamation.
-Guarded feed integration now adds generation-tagged loss, owner-driven bootstrap/
-retry request tokens, same-domain freshness/floor checks and bounded prefix coverage.
-A real HTTP/WebSocket client, order gateway and strategy are not implemented.
+Four daily BTCUSDT perpetual archives, 2024-01-08..11: Bybit native orderbook500
+snapshots/deltas plus trades; Binance USD-M BBO plus trades. All 16 files verified
+(2,892,998,014 bytes): 3.456M Bybit L2 messages, 11.197M Bybit trades, 102.775M
+Binance BBO updates and 27.607M Binance trades. Binance official hashes and all
+stream CRC checks passed. Historical L2 publication cadence is median 100 ms / p99 104 ms.
+Long gaps and source-day boundary offsets are masked, not interpolated.
 
-Tradeoff: contiguous storage and explicit atomic-batch correctness at the cost of
-O(depth) bank copying and insertion/deletion. Capacity/coverage are explicit;
-oversized data is rejected instead of silently turning an unknown book into top N.
+The native subscribed-depth research contract is explicit and distinct from
+unchanged generic C++ finite-snapshot coverage. Exact 500-level continuity checks
+corroborate the venue contract; they alone do not prove upstream prefix truth.
+Protocol and source were committed as `97771e9` before the first real OOS fit.
 
-61 Catch2 cases / 1,279,873 assertions passed, including 20,000 differential
-batches, a 1M-payload concurrent stress test, and 100k-event primitive and guarded
-concurrent pipelines.
-Release, ASan/UBSan and TSan checks passed. C++ allocation interception measured
-zero allocations in supported book/queue operations; its current-thread/new-only
-scope is documented. Strict flags include C++20, O3, march=native and Werror.
+Expanding train -> test: Jan08 -> Jan09; Jan08-09 -> Jan10; Jan08-10 -> Jan11.
+Grid 50 ms, horizons 10/25/50/100/250/500/1000 ms, maximum 1s purge. Features use strict
+past-asof data; train-only standardization/intercepts/ridge. No OOS selection of
+sign, model, depth, delay or horizon. OBI primary K5 uses weights 1/k. VPIN-like 20
+uses only completed buckets, true aggressor signs and first-hour-frozen volume
+78.498283333333 BTC; calibration is excluded. Its target is absolute return.
+Lead-lag uses leader trailing 100 ms return, assumed 50 ms delay and own-return
+controls, with fixed 0/10/100 ms delay sensitivities. Trades assume 100 ms availability.
 
-## Latest measured latency
+## Results: fixed 1-second horizon
 
-Apple M3 host inventory from prior verification; arm64 / Apple Clang 15.0.0.
-First of three new release runs, 20k warmup, 128 levels/side, capacity 256.
-Nanoseconds, timer overhead included, unpinned synthetic workload.
+Improvement means relative MSE reduction against the same-row control model,
+`1 - MSE(signal+controls)/MSE(controls)`, not additive total R2 or profit.
+Directional control: own past 100 ms return. VPIN controls: own past absolute 1s
+return plus trade intensity. IC below is the raw signal/target correlation.
 
-| Operation | p50 | p99 | p99.9 |
-| --- | ---: | ---: | ---: |
-| One-level L2 replacement | 125 | 417 | 1208 |
-| Eight-level L2 batch | 208 | 292 | 500 |
-| Two-thread SPSC RTT, 224 bytes each way | 209 | 292 | 584 |
-| Guarded publish + apply + quote, eight updates | 209 | 292 | 541 |
+| Signal | OOS N | Raw IC | MSE reduction | 95% 300s-block CI | Bonferroni p | Positive test days |
+| --- | ---: | ---: | ---: | --- | ---: | ---: |
+| OBI5, signed target | 5,183,361 | 0.146907 | 2.13948% | [1.72675%,2.6852%] | 0.010495 | 3/3 |
+| Leader, assumed 50 ms delay | 5,179,805 | 0.078869 | 0.33956% | [-0.14494%,0.85560%] | 1 | 2/3 |
+| VPIN-like 20, absolute target | 5,183,253 | 0.006253 | -0.06474% | [-0.13394%,0.01290%] | 1 | 0/3 |
 
-Book/guarded: 200k samples; RTT: 100k. Observed clock step 41 ns. Across runs,
-one-update p99.9 was 250-1208 ns; guarded p99.9 541-542 ns. The first run's larger
-tail was retained. No controlled performance-regression cause was established.
-Guarded case includes health, sequence, timestamp and coverage checks in one
-thread; it is not feed or tick-to-trade latency. New logs, compile commands and
-fingerprints: results/fixes_2026-12-08/. Previous records remain unchanged.
+OBI5 passes the fixed criterion at 100/250/500/1000 ms: 4/12 cadence-supported primary
+cells, surviving both 300s and 900s block sensitivities. Its 1s 900s-block CI is
+[1.63096%,2.8608%]. Leader association does not establish incremental predictive
+value after controls/multiplicity. VPIN adds no confirmed value in this sample;
+its model's larger prediction IC is largely attributable to controls, not VPIN.
+The adjusted OBI p-value hits the 2000-draw bootstrap resolution floor.
 
-## Proposed research experiment
+![OOS relative MSE improvement and block intervals](results/sprint2/oos_incremental_r2.png)
 
-Build an event-driven C++ replay core and Python calibration workflow. Compare
-simple passive quoting, an Avellaneda-Stoikov baseline, and incremental additions
-of OBI and lead-lag. Fit parameters only on earlier data and evaluate on later
-periods. Report net PnL, risk, turnover, fills, and latency sensitivity. Reconcile
-PnL attribution without overlapping adverse selection and inventory movement.
+Full evidence: [report](results/sprint2/report.md),
+[data quality](results/sprint2/data_quality.md), [folds](results/sprint2/fold_metrics.csv),
+[900s sensitivity](results/sprint2/robustness_900s.csv), and hashed protocol/coefficients/
+block errors in results/sprint2. All 189 fold / 63 pooled / 21 robustness rows were
+independently reconciled. This is arithmetic review, not external replication.
 
-## Evidence boundary
+## Interpretation and next experiment
 
-Engineering evidence exists for the core above. No historical dataset, execution
-simulation, PnL, Sharpe, Sortino, drawdown, turnover or out-of-sample performance
-has been produced. Venue, fee tier and compatible instruments remain unselected.
-No claim is made about Quadrature's private systems or strategies.
+Only three OOS days: the millions of overlapping anchors are not independent.
+Inference is conditional on these observed day paths; longer dependence/regime
+uncertainty remains. At 10 ms about 99.999% of recorded-price labels are zero, so
+10/25/50ms cells are held-feed diagnostics and cannot demonstrate actionable
+subcadence alpha. Exchange publication/execution timestamps and declared delays
+exclude computational future features under that model; absent observer receipt
+timestamps/clock synchronization, physical cross-venue causality is not proven.
+
+Next: freeze this OBI baseline for new independent periods and collect synchronized
+receipt-time feeds. Then add conservative queue/fill/latency/fee/funding simulation
+and inventory-aware quoting. Net PnL, Sharpe, Sortino, drawdown, turnover and
+spread/adverse-selection/inventory/fee attribution remain unmeasured. Attribution
+must reconcile cash-plus-marked-position wealth without double-counting markouts.
 
 ## Questions for expert feedback
 
-1. For a bounded L2 core, which measured workloads justify dense price bands or
-   prevalidated in-place updates over a transactional sorted-array baseline?
-2. What depth-coverage and queue-position assumptions make an L2 replay sufficiently
-   conservative when cancellation identities are unobservable?
-3. Which forecast horizon should govern quotes under uncertain cancellation latency,
-   cross-market basis and feed-clock/receive-time differences?
-4. Which benchmark/time convention cleanly separates spread, adverse selection and
-   inventory drift while reconciling to cash-plus-marked-position wealth?
-5. Which chronological holdouts and ablations distinguish an execution improvement
-   from redundant imbalance/lead-lag alpha after fees and latency?
+1. What falsification tests and independent regimes should precede treating this
+   OBI association as useful for queue-aware quote placement?
+2. How should synchronized receipt-time capture distinguish true cross-venue
+   information leadership from publication batching, clock error and transport lag?
+3. What dependence blocks or day-level validation would you require for persistent
+   flow-toxicity features when the available sample contains only three test days?
+4. Which conservative L2 queue/fill assumptions would make an execution improvement
+   credible after fees, funding, cancellation races and market impact?
+5. How should forecast horizon and inventory-risk controls interact while preserving
+   a nonoverlapping, fully reconciled PnL attribution?
 
-## Primary references
+## Source contracts
 
-- [Quadrature public description](https://www.quadrature.ai/)
-- [Avellaneda and Stoikov: High-frequency trading in a limit order book](https://math.nyu.edu/inmemoriam/avellaneda/HighFrequencyTrading.pdf)
-- [Gould and Bonart: Queue Imbalance as a One-Tick-Ahead Price Predictor](https://arxiv.org/abs/1512.03492)
-- [Albers et al.: Fragmentation, Price Formation, and Cross-Impact in Bitcoin Markets](https://arxiv.org/abs/2108.09750)
+[Bybit feed](https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook),
+[official reconstruction](https://github.com/bybit-exchange/pybit/blob/master/pybit/_websocket_stream.py),
+[Binance archive](https://github.com/binance/binance-public-data/blob/master/README.md).
+Earlier research references and model assumptions remain in docs/RESEARCH.md and
+research/README.md. Public source descriptions are not private-firm evidence.

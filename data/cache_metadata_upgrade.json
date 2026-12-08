@@ -1,0 +1,8 @@
+{
+  "reason": "Cache watcher imported the earlier signature helper before coverage_policy key was added; verified raw/parser hashes and explicit decoded-quality policy before annotating existing cache signatures. No arrays or reconstruction rules changed.",
+  "files": [
+    "data/cache/bybit_book_2024-01-08.source.json",
+    "data/cache/bybit_book_2024-01-09.source.json",
+    "data/cache/bybit_book_2024-01-10.source.json"
+  ]
+}

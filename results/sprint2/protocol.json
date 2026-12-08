@@ -1,0 +1,264 @@
+{
+  "protocol_version": 1,
+  "seed": 388,
+  "horizons_ms": [
+    10,
+    25,
+    50,
+    100,
+    250,
+    500,
+    1000
+  ],
+  "max_horizon_purge_ms": 1000,
+  "calibration_hours_first_day_excluded": 1,
+  "calibration_boundary_additional_ms": 101,
+  "ridge_penalty": 1e-06,
+  "model_selection": "fixed before OOS evaluation; no selection",
+  "models": [
+    {
+      "name": "obi1",
+      "target": "signed",
+      "baseline": [
+        "own_ret_100ms"
+      ],
+      "features": [
+        "own_ret_100ms",
+        "obi1"
+      ],
+      "signal": "obi1",
+      "primary": false
+    },
+    {
+      "name": "obi5",
+      "target": "signed",
+      "baseline": [
+        "own_ret_100ms"
+      ],
+      "features": [
+        "own_ret_100ms",
+        "obi5"
+      ],
+      "signal": "obi5",
+      "primary": true
+    },
+    {
+      "name": "obi10",
+      "target": "signed",
+      "baseline": [
+        "own_ret_100ms"
+      ],
+      "features": [
+        "own_ret_100ms",
+        "obi10"
+      ],
+      "signal": "obi10",
+      "primary": false
+    },
+    {
+      "name": "lead_d0",
+      "target": "signed",
+      "baseline": [
+        "own_ret_100ms"
+      ],
+      "features": [
+        "own_ret_100ms",
+        "leader_ret_100ms_d0"
+      ],
+      "signal": "leader_ret_100ms_d0",
+      "primary": false
+    },
+    {
+      "name": "lead_d10",
+      "target": "signed",
+      "baseline": [
+        "own_ret_100ms"
+      ],
+      "features": [
+        "own_ret_100ms",
+        "leader_ret_100ms_d10"
+      ],
+      "signal": "leader_ret_100ms_d10",
+      "primary": false
+    },
+    {
+      "name": "lead_d50",
+      "target": "signed",
+      "baseline": [
+        "own_ret_100ms"
+      ],
+      "features": [
+        "own_ret_100ms",
+        "leader_ret_100ms_d50"
+      ],
+      "signal": "leader_ret_100ms_d50",
+      "primary": true
+    },
+    {
+      "name": "lead_d100",
+      "target": "signed",
+      "baseline": [
+        "own_ret_100ms"
+      ],
+      "features": [
+        "own_ret_100ms",
+        "leader_ret_100ms_d100"
+      ],
+      "signal": "leader_ret_100ms_d100",
+      "primary": false
+    },
+    {
+      "name": "combined",
+      "target": "signed",
+      "baseline": [
+        "own_ret_100ms"
+      ],
+      "features": [
+        "own_ret_100ms",
+        "obi10",
+        "leader_ret_100ms_d50",
+        "signed_flow"
+      ],
+      "signal": null,
+      "primary": false
+    },
+    {
+      "name": "vpin",
+      "target": "absolute",
+      "baseline": [
+        "own_absret_1s",
+        "trade_intensity_1s"
+      ],
+      "features": [
+        "own_absret_1s",
+        "trade_intensity_1s",
+        "vpin"
+      ],
+      "signal": "vpin",
+      "primary": true
+    }
+  ],
+  "folds": [
+    {
+      "train_days": [
+        "2024-01-08"
+      ],
+      "test_day": "2024-01-09"
+    },
+    {
+      "train_days": [
+        "2024-01-08",
+        "2024-01-09"
+      ],
+      "test_day": "2024-01-10"
+    },
+    {
+      "train_days": [
+        "2024-01-08",
+        "2024-01-09",
+        "2024-01-10"
+      ],
+      "test_day": "2024-01-11"
+    }
+  ],
+  "uncertainty": {
+    "method": "stratified non-overlapping UTC block bootstrap",
+    "block_ms": 300000,
+    "draws": 2000,
+    "nominal_interval": 0.95,
+    "fixed_sensitivity_block_ms": 900000,
+    "hypothesis": "two-sided paired MSE improvement over model-specific controls",
+    "multiplicity": "Bonferroni on 3 prespecified signals x 7 horizons = 21",
+    "interpretation": "conditional within-day exploratory inference; few-day regime robustness unproven"
+  },
+  "resolution": {
+    "archive_book_cadence_ms": 100,
+    "subcadence_horizons_computed_but_not_primary_evidence": [
+      10,
+      25,
+      50
+    ],
+    "anchor_grid_ms": 50
+  },
+  "causality": [
+    "Feature timestamp/asof and gap validity are preprocessing responsibilities",
+    "Only training observations fit scales, intercepts and coefficients",
+    "No training label can end at or after OOS start; maximum-horizon purge used",
+    "VPIN is an unsigned direct-side volume-imbalance proxy; target is absolute return",
+    "Archive exchange timestamps do not prove physical cross-venue observer causality",
+    "Return targets use last valid quote at/before horizon endpoint, not first later quote",
+    "Zero returns retained; directional accuracy conditional on nonzero returns is descriptive",
+    "Prediction statistics are not fill, fee, PnL or profitability evidence"
+  ],
+  "inputs": [
+    {
+      "path": "data/processed/2024-01-08.parquet",
+      "size_bytes": 50443719,
+      "sha256": "5fa06069e7d32b8127492bd3f8f5e6c601d6ba25c71dfcab4cd6f5f24d1f2b06"
+    },
+    {
+      "path": "data/processed/2024-01-09.parquet",
+      "size_bytes": 51968087,
+      "sha256": "56c31d47a84c4682a77d723fa11ffc9c5429dd39b1a042007b04715165e73bcc"
+    },
+    {
+      "path": "data/processed/2024-01-10.parquet",
+      "size_bytes": 64787073,
+      "sha256": "589397ecb551a9f7d9e04055ad61f9406ddead42daf3fdd2ebedbfb07efca5f4"
+    },
+    {
+      "path": "data/processed/2024-01-11.parquet",
+      "size_bytes": 62990343,
+      "sha256": "511242272ceae2f9ead6b11a0bde8c9f212dd4e9975b0faa95c82ed5e24bd16d"
+    }
+  ],
+  "frozen_research_protocol": {
+    "path": "research/protocol.json",
+    "sha256": "6c2e54f1755141f44d8396918b2ea2c79a956598bb354779267bd54224dcbe50"
+  },
+  "preparation_quality": {
+    "path": "data/quality.json",
+    "sha256": "ed60ac35c38a978c6f39cf862f75ae12ca6707ddd57c109adc9817d9fda187b8"
+  },
+  "observed_orderbook_cadence_by_day": {
+    "2024-01-08": {
+      "min": 1.0,
+      "p50": 100.0,
+      "p90": 101.0,
+      "p99": 104.0,
+      "max": 600.0
+    },
+    "2024-01-09": {
+      "min": 1.0,
+      "p50": 100.0,
+      "p90": 101.0,
+      "p99": 104.0,
+      "max": 5705.0
+    },
+    "2024-01-10": {
+      "min": 1.0,
+      "p50": 100.0,
+      "p90": 101.0,
+      "p99": 104.0,
+      "max": 204.0
+    },
+    "2024-01-11": {
+      "min": 2.0,
+      "p50": 100.0,
+      "p90": 101.0,
+      "p99": 104.0,
+      "max": 12430.0
+    }
+  },
+  "runtime_research_source_sha256": {
+    "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/research/__init__.py": "87e90115b24b4fca8dfc5b10c7e1a5368a4732e15601bf2a87622a0afc55fd04",
+    "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/research/cache_archives.py": "767fa69b573a1b8cb04d140ff1e6c5ea1c30f6b8b197dfd39336e286a3f8d654",
+    "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/research/download.py": "59e3d40f266aff188ddbee517063a681b3f39f7f885ec81d2103d95f03525211",
+    "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/research/evaluate.py": "c824321b29195a53f8993683345ab1d87ae198b685db52d19cbba28becd7a9d7",
+    "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/research/flow.py": "7686f9596010178d82d1b4a4a435ef4d1abf0a6ffbc006bc9dd74319b92ccbee",
+    "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/research/orderbook.py": "851aea61817b95a80ef63ae3225d19e85be5c4d6c4af35c9d04fb9bc96106a85",
+    "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/research/prepare.py": "a3e44a13de8bc8934043082dedd08c22db9155050d394883fcf08e592a9e8648"
+  },
+  "preparation_source_hashes_verified": true,
+  "evaluation_source_sha256": "c824321b29195a53f8993683345ab1d87ae198b685db52d19cbba28becd7a9d7"
+}

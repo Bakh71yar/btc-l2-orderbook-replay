@@ -1,6 +1,6 @@
 # Audit Log
 
-Updated: 2026-12-08 (Europe/Berlin). Initial skeptical review of `473592f`;
+Updated: 2026-12-09 (Europe/Berlin). Initial skeptical review of `473592f`;
 P1 resolution follows audit commit `66d0baa`.
 
 ## Current audit verdict
@@ -10,7 +10,7 @@ feed -> RecoveringBook -> guarded quote path. No P0/CRITICAL was demonstrated.
 The UBSan gate A-004/P2 is fixed with an executed failing-process negative control.
 Three P2 evidence/performance issues remain open (A-005..007); A-008 remains open
 and A-009 is externally mitigated while direct standalone loops remain unbounded.
-This is not a live-ready feed or order-submission system: HTTP/WebSocket, venue
+This is not a live-ready feed or order-submission system: live HTTP/WebSocket, venue
 decoding and gateway/cancel integration remain outside the implemented boundary.
 
 Priority: **P0** = demonstrated critical corruption/race in supported use;
@@ -49,6 +49,35 @@ audit for execution bias. Existing R-series research risks remain applicable.
 Evidence: [audit record](results/audit_2026-12-08/README.md), source probes, captured
 outputs, verification manifest, and a separate release benchmark rerun. Source and
 benchmark-binary hashes match the Sprint 1 archive. Historical results are retained.
+
+## Sprint 2 research audit
+
+Code and protocol were frozen in `97771e9` before real model outcomes. All 16 raw
+archives (2,892,998,014 bytes), four processed Parquet inputs, protocol/quality/
+source hashes and acquisition retry history were checked. Python suite: 86 passed.
+Independent arithmetic review reconciled all 189 fold / 63 pooled / 21 robustness
+rows against block sums, sample counts, MSE ratios and multiplicity flags. Three
+real PNG plots were rendered and inspected. No real OOS tuning or refit followed
+the single locked run. These checks are not external market/regime validation.
+
+| ID | Finding | Status / evidence |
+| --- | --- | --- |
+| S2-001 | Generic immutable snapshot bounds made the Bybit native rolling-depth stream unusable after about 15 min in a schema-only prefix diagnostic. | Addressed before model results: separately named source-specific native-window mode, full snapshot/exact-depth/continuity checks, no trim/fill. Generic C++ policy unchanged. Contract assumption and diagnostic limitations recorded in research/coverage_policy_note.md. |
+| S2-002 | Current-day-only trade inputs omitted prior-day delayed arrivals and the first one-second flow window. | Fixed before OOS: carry previous-day availability tail into causal flow features. |
+| S2-003 | Trailing own-return controls could bridge a long source gap despite fresh endpoints. | Fixed before OOS: same-segment and gap-count checks, regression test. |
+| S2-004 | Exchange timestamps cannot establish actual observer availability or synchronized cross-venue clocks. | Open evidence limit: strict event-time asof and declared delays tested; receipt-time capture required for physical causality. |
+| S2-005 | Historical L2 cadence about 100 ms cannot resolve genuine 10-50 ms targets. | Disclosed and gated: computed diagnostics excluded from primary positive-evidence criterion; about 99.999% of 10 ms labels are held-price zeros. |
+| S2-006 | Millions of overlapping labels are not independent; persistent VPIN/dependence can exceed 300s blocks. | Conditional inference only: fixed 300s and 900s block bootstrap, Bonferroni 21, daily results; only 3 OOS days, no regime-robust significance claim. |
+| S2-007 | Raw feature/model correlation can be mistaken for incremental contribution or profit. | Report separates raw feature IC, model IC, paired relative MSE reduction and controls. VPIN model IC is not attributed to VPIN; no fills/fees/PnL inferred. |
+| S2-008 | Arbitrary old processed files or changed feature sources could contaminate reproduction. | Strict CLI verifies exact frozen dates, all 4 products/day, preparation sources, quality/protocol/Parquet hashes and anchor counts. |
+
+Result: OBI5 improves paired OOS MSE at 100/250/500/1000 ms under both block scales.
+At 1s, relative improvement is 2.13948%, raw IC 0.146907, adjusted p 0.010495 (the
+bootstrap resolution floor). Primary assumed 50 ms lead-lag and VPIN-like 20 do not
+show confirmed incremental value after controls/multiplicity. These statements
+apply to this four-day archival experiment, not general profitability. Full
+artifacts: [research report](results/sprint2/report.md),
+[quality record](results/sprint2/data_quality.md), and `data/manifest.json`.
 
 ## Order book recovery
 
@@ -300,7 +329,7 @@ a proof about arbitrary obfuscation, binary content or linked external material.
 | ID | Finding | Status / required evidence |
 | --- | --- | --- |
 | R-001 | Combined strategy has no demonstrated net edge. | Open: chronological out-of-sample replay with fees and execution sensitivity. |
-| R-002 | No live venue/instrument, timestamp source or data adapter selected. | Partially addressed: inclusive range contract verified against Binance Spot and tested; live bootstrap/coverage remains open. |
+| R-002 | Live venue integration remains unselected/unimplemented. | Historical research selected Bybit/Binance BTCUSDT Jan08..11 with explicit timestamp/coverage contracts; synchronized live receipt-time and runtime adapter integration remain open. |
 | R-003 | Apparent lead-lag can arise from feed delays or clock differences. | Open: causal receive-time evaluation and latency sensitivity. |
 | R-004 | L2 depth cannot reveal exact individual FIFO position. | Open: conservative fill model, documented uncertainty, alternative assumptions. |
 | R-005 | Adverse selection markouts can overlap inventory drift accounting. | Open: define attribution convention and reconcile to total marked wealth. |
