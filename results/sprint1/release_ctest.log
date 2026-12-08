@@ -1,0 +1,22 @@
+Start testing: Dec 08 16:58 CET
+----------------------------------------------------------
+1/1 Testing: specialbot_tests
+1/1 Test: specialbot_tests
+Command: "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build/specialbot_tests"
+Directory: /Users/bakhtiyarzhumagaly/Desktop/Special Bot/build
+"specialbot_tests" start time: Dec 08 16:58 CET
+Output:
+----------------------------------------------------------
+Randomness seeded to: 3497035848
+===============================================================================
+All tests passed (1279461 assertions in 26 test cases)
+
+<end of output>
+Test time =   0.21 sec
+----------------------------------------------------------
+Test Passed.
+"specialbot_tests" end time: Dec 08 16:58 CET
+"specialbot_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 08 16:58 CET

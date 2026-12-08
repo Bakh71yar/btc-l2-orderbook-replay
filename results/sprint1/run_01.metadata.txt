@@ -1,0 +1,2 @@
+started_utc=2026-12-08T16:02:18.810106+00:00
+warmup_per_case=20000 clock=steady_clock clock_period_num=1 clock_period_den=1000000000 min_observed_positive_clock_delta_ns=41 depth_event_payload_bytes=224 book_capacity_per_side=256 initial_levels_per_side=128 timer_overhead_subtracted=false affinity=uncontrolled

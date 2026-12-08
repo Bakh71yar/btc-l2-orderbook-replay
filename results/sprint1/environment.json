@@ -1,0 +1,83 @@
+{
+  "recorded_utc": "2026-12-08T16:02:20.300051+00:00",
+  "cpu": "Apple M3",
+  "model": "Mac15,12",
+  "physical_cores": 8,
+  "logical_cores": 8,
+  "memory_bytes": 17179869184,
+  "cache_line_bytes": 128,
+  "hardware_evidence_command": "sysctl -n machdep.cpu.brand_string hw.model hw.physicalcpu hw.logicalcpu hw.memsize hw.cachelinesize",
+  "os": "macOS-15.0-arm64-arm-64bit",
+  "machine": "arm64",
+  "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)\nTarget: arm64-apple-darwin24.0.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin\n",
+  "cmake": "cmake version 4.5.0\n\nCMake suite maintained and supported by Kitware (kitware.com/cmake).\n",
+  "command": "./build/latency_bench --samples 200000",
+  "repetitions": 3,
+  "canonical_run": "run_01.csv (chosen by run order, not best latency)",
+  "benchmark_binary_sha256": "ed4537a1739e27f3aa3b8d51b04b312dba6e3c9cc9daa012c6c8423df21b78e7",
+  "source_sha256": {
+    "include/specialbot/l2_book.hpp": "ccecf9578b4d844ac6eb9dae71742efd52fef40b1b6ed25e717cd1ddc35176f9",
+    "include/specialbot/spsc_ring.hpp": "cd676e97e64e53eb94af5f0a148b8a1065db0831e18c04c2bed075b627e46bd6",
+    "include/specialbot/types.hpp": "2605fc7a135ac88590892a1ba6c583c35da2ee0782f51026d1d439b001d3529e",
+    "tests/allocation_tests.cpp": "2415c31c32c274e203cad8191b67c900457b51190a75e466ad474a5b292a51b1",
+    "tests/l2_book_tests.cpp": "987a6907334215cd7553c297a236508ac65c64f2ef1445942d200dc75cce3bdf",
+    "tests/pipeline_tests.cpp": "48ffd9865ad33d2257ff0e27717ae315ecb28bb338852320a9959727ca5a5767",
+    "tests/spsc_tests.cpp": "dab758f51137820e757f105ffc87e6ab0cbd124983b4c5faf83880e70bcd4b2c",
+    "benchmarks/latency_bench.cpp": "d9eda114f913eb069188018ed94377e41a37a9e2435c1732e1d377751a4b2efb",
+    "CMakeLists.txt": "c93f422d842d3412119ce0213301ebe8e5f781ba5a0d4385486980d7cddfdabe"
+  },
+  "compile_commands": [
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -o CMakeFiles/catch2_main.dir/third_party/catch2/catch_amalgamated.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2/catch_amalgamated.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2/catch_amalgamated.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build/CMakeFiles/catch2_main.dir/third_party/catch2/catch_amalgamated.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/l2_book_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/l2_book_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/l2_book_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build/CMakeFiles/specialbot_tests.dir/tests/l2_book_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/spsc_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/spsc_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/spsc_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build/CMakeFiles/specialbot_tests.dir/tests/spsc_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/allocation_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/allocation_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/allocation_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build/CMakeFiles/specialbot_tests.dir/tests/allocation_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/pipeline_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/pipeline_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/pipeline_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build/CMakeFiles/specialbot_tests.dir/tests/pipeline_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/latency_bench.dir/benchmarks/latency_bench.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/benchmarks/latency_bench.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/benchmarks/latency_bench.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build/CMakeFiles/latency_bench.dir/benchmarks/latency_bench.cpp.o"
+    }
+  ],
+  "constraints": [
+    "Unpinned threads; scheduler, DVFS, thermals and background load uncontrolled",
+    "Warm-cache synthetic benchmark, not live tick-to-trade",
+    "Clock overhead included; positive observed timer step ~41ns",
+    "No sanitizer overhead in release timings",
+    "No compiler/test jobs from this task ran during recorded benchmark runs"
+  ],
+  "tests": {
+    "cases": 26,
+    "assertions": 1279461,
+    "seed": 388,
+    "release": "passed",
+    "asan_ubsan": "passed",
+    "tsan": "passed",
+    "catch2_runner_instrumented": false
+  }
+}
