@@ -1,0 +1,3 @@
+late_snapshot: before_sequence=101 after_sequence=90 synchronized=1 qty=1 snapshot_status=0 apply_status=0
+last_drop: first_queued=1 final_queued=0 delivered=1 status=0 sequence=91 synchronized=1 qty=2
+unvalidated_timestamp: receive_time_ns=0 status=0 synchronized=1 qty=4

@@ -1,0 +1,4 @@
+/Users/bakhtiyarzhumagaly/Desktop/Special Bot/results/audit_2026-12-08/ubsan_control.cpp:4:35: runtime error: signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior /Users/bakhtiyarzhumagaly/Desktop/Special Bot/results/audit_2026-12-08/ubsan_control.cpp:4:35 in
+
+exit_code=-6

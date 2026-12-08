@@ -3,6 +3,14 @@
 Updated: 2026-12-08. Sprint 1 is implemented and measured; strategy, networking,
 execution simulation, and profitability remain future research.
 
+Current audit (`AUDIT_LOG.md`, A-001..009): the bounded core's ownership and
+release/acquire design survived review and executed sanitizer checks. Live
+integration still requires a generation-aware recovery coordinator, an out-of-band
+loss/freshness signal and enforced snapshot coverage. These are release blockers
+for live quoting. Alignment isolates the cursors, not all adjacent payload slots;
+loaded/default-capacity latency and whole-pipeline allocator coverage remain open.
+See `results/audit_2026-12-08/` for the reproduced boundaries and verification gate.
+
 ## Repository
 
 ```text

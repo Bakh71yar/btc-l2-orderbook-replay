@@ -1,6 +1,241 @@
 # Audit Log
 
-Updated: 2026-12-08. Sprint 1 engineering audit and continuing research gaps.
+Updated: 2026-12-08 (Europe/Berlin). Skeptical review of commit `473592f`.
+
+## Current audit verdict
+
+The bounded core passed the executed checks; no in-contract payload race,
+transactional corruption, integer-overflow defect, or allocating hot-path
+operation was found. This is not a live-ready feed engine. Three P1 integration
+blockers, four P2 validation/performance issues, and two P3 tooling/evidence issues
+remain open. No P0 defect was demonstrated. Existing disclosures do not close
+an implementation gap, but an explicitly deferred adapter is not a container bug.
+
+Priority: **P0** = demonstrated critical corruption/race in supported use;
+**P1** = must close before a live feed can authorize quoting;
+**P2** = close before claiming comprehensive allocation/latency validation;
+**P3** = evidence or tooling hardening. All A-series findings below are **open**;
+this audit changes documentation and adds evidence, not the production core.
+
+Scope: every first-party C++ header, test translation unit, benchmark, CMake file,
+architecture/state/brief/research document, and archived measurement record.
+Vendored Catch2's three recorded checksums were verified; its implementation and
+generated build trees were not independently audited in full. There is no network
+adapter, matching engine, strategy, replay/fill model, or PnL implementation to
+audit for execution bias. Existing R-series research risks remain applicable.
+
+Evidence: [audit record](results/audit_2026-12-08/README.md), source probes, captured
+outputs, verification manifest, and a separate release benchmark rerun. Source and
+benchmark-binary hashes match the Sprint 1 archive. Historical results are retained.
+
+## Order book recovery
+
+### A-001 — P1: recovery has no coordinator, epoch, or snapshot freshness gate
+
+Location: `include/specialbot/l2_book.hpp:71-88,95-107`;
+`include/specialbot/types.hpp:31-36`; `ARCHITECTURE.md`, sequencing boundary.
+
+`load_snapshot()` unconditionally installs any structurally valid snapshot and
+sets `synchronized_ = true`. The probe advances to sequence 101, then installs
+snapshot 90: sequence becomes 90 and old quotes are readable again. This is
+permitted by the low-level contract; it demonstrates why a late REST response
+must not be treated as completed recovery. Events also carry no session/recovery
+generation. Automatic REST fetch/retry and buffered bootstrap are absent.
+
+Required: an owner-driven recovery state machine, bounded bootstrap/replay,
+generation-tagged snapshots/events, rejection of obsolete recovery responses,
+and a quote gate until coverage and sequence bridging are verified. Preserve
+explicit support for genuine session resets rather than simply banning every
+lower snapshot ID. Verify crossed REST responses, reconnects, and buffer overflow.
+Related: E-002, R-002.
+
+### A-002 — P1: terminal transport loss and feed silence do not invalidate quotes
+
+Location: `include/specialbot/spsc_ring.hpp:53-62`;
+`include/specialbot/l2_book.hpp:41-46,95-107`;
+`include/specialbot/types.hpp:34`; `tests/pipeline_tests.cpp:23,29`.
+
+A full ring correctly returns false, but nothing propagates that failure to the
+book owner. Probe: enqueue 91, fail to enqueue 92, consume 91, stop the source.
+The book remains synchronized with stale data; there is no later packet to reveal
+a sequence gap. The integration test retries until success and cannot exercise
+this failure. `receive_time_ns` is carried but not validated; a zero timestamp is
+accepted. Continuous sequence IDs alone say nothing about feed freshness.
+
+Required: an out-of-band loss/session generation observable even while the ring
+is full, consumer-owned invalidation, and a monotonic-clock freshness/watchdog
+policy before quotes are allowed. Do not have the network thread mutate the book.
+Test a final dropped event, disconnect without another delta, consumer backlog,
+and overflow during recovery. This is missing integration, not silent overwrite
+inside SPSC. Related: E-002.
+
+### A-003 — P1: snapshot coverage is an unenforced caller obligation
+
+Location: `include/specialbot/l2_book.hpp:69-75,168-185`;
+`ARCHITECTURE.md`, snapshot coverage boundary.
+
+Oversized input is safely rejected. However, the snapshot API carries no known
+price-domain boundary or coverage state. An incomplete snapshot plus removal of
+known best levels can expose a worse known quote while an unchanged unknown level
+exists between them. Structural validity and continuous IDs cannot detect this.
+The documented caller guarantee has no implemented adapter to enforce it.
+
+Required: choose a venue-specific bounded-domain/coverage policy; track unknown
+depth and stop quoting before it can affect the decision domain. Test exhaustion
+of known depth and unchanged levels beyond the snapshot. Do not silently truncate
+a large snapshot or split an oversized atomic event. Binance explicitly warns
+that unchanged depth outside the initial snapshot is unknown ([official spec](https://raw.githubusercontent.com/binance/binance-spot-api-docs/master/web-socket-streams.md#how-to-manage-a-local-order-book-correctly)).
+Related: E-003, R-002.
+
+## Allocation verification
+
+### A-005 — P2: allocation test is not a whole-pipeline heap detector
+
+Location: `tests/allocation_tests.cpp:10-22,76-106`;
+`include/specialbot/spsc_ring.hpp:26-31,42,59,72`.
+
+The probe observes C++ allocation operators only in the calling thread. Direct
+`malloc/calloc/realloc`, library C allocation, and worker-thread allocations escape
+it. The test exercises a small two-level book with two replacements; it does not
+measure the concurrent pipeline's allocation behavior. This is already disclosed,
+and source review found no allocating supported core operation. It is an evidence
+gap, not a discovered heap allocation. A nothrow generic payload constructor also
+does not guarantee allocation-free queue construction; `DepthEvent` is safe here.
+
+Required: supplement with a validated platform allocator interposer/profiler in
+both engine threads, positive controls for C/C++/aligned/worker allocation, and
+normal, insertion/deletion, capacity, gap, and recovery paths. Keep construction
+and hot-path claims distinct. Related: E-011.
+
+## SPSC ordering and cache layout
+
+### A-006 — P2: aligned cursor/storage starts do not isolate adjacent payload slots
+
+Location: `include/specialbot/spsc_ring.hpp:37-39,59,72,80-82`;
+`tests/spsc_tests.cpp:12-19,64-66`; `benchmarks/latency_bench.cpp:216-269`.
+
+Actual Apple M3 readback: 128-byte cache lines. Probe: cursor offsets 0/128,
+slot-array offset 256, `DepthEvent<8>` stride 224. Slots 0/1 span relative cache
+lines 2-3/3-5, so producer writes and consumer reads of distinct adjacent slots
+can contend on the same line. Three of four successive slot boundaries are
+unaligned. Default `DepthEvent<64>` also has a non-cache-line-multiple stride.
+This is possible false sharing, not a data race or measured latency regression.
+
+The 128-byte stress payload avoids this layout; the same-thread empty-queue pair
+and cross-thread capacity-one handshake do not measure simultaneous adjacent-slot
+traffic, burst backlog, or saturation tails. Required: sustained/bursty workloads
+at multiple occupancies with the actual 224/1568-byte payloads, queueing delay,
+full/retry counts, throughput, and concurrent book processing. Compare padding
+or batching with the current layout before choosing a larger memory footprint.
+Related: E-007, E-014.
+
+Ordering verdict: producer release at line 61 synchronizes with consumer acquire
+at 68; consumer release at 74 synchronizes with producer acquire at 55. The two
+directions cover publication and safe reuse. Own-cursor relaxed loads are valid
+under single ownership. No need for seq_cst was found. An audit-only seeded test
+filled/drained capacity 4 from `UINT64_MAX-1` across counter wrap, preserving FIFO,
+full and empty behavior. This supplements E-013 without executing 2^64 events.
+The reasoning matches [C++20 release/acquire semantics](https://timsong-cpp.github.io/cppwp/n4861/atomics.order).
+
+## Latency measurement
+
+### A-007 — P2: measured tails cover a narrower workload than the default core
+
+Location: `benchmarks/latency_bench.cpp:23,97-125,197-214`;
+`include/specialbot/types.hpp:30`; `include/specialbot/l2_book.hpp:109-125`;
+`tests/l2_book_tests.cpp:287-325`.
+
+Measurements use 128 live levels/side and at most eight updates. Defaults support
+256 levels/side and 64 updates. Duplicate detection alone grows from 28 pairwise
+comparisons at eight unique updates to 2016 at 64; bank copying scales with live
+depth. No full-depth/max-batch, multi-level movement, recovery, or malformed-event
+timings are present. The randomized oracle uses at most 16 levels/side and six
+updates; focused tests cover failures but the oracle does not explore those states.
+
+Required: depth/batch/payload workload matrix, full-capacity and mixed insertion/
+deletion cases, separate error/recovery timings, and randomized invalid/recovery
+sequences. Use captured input distributions when an adapter exists. Existing
+measurements remain valid for their named workloads; they are not default-capacity
+or deployment tail guarantees. Related: E-012, E-014.
+
+### A-008 — P3: individual latency samples and time order are not archived
+
+Location: `benchmarks/latency_bench.cpp:65-79`;
+`results/sprint1/README.md:3-5`.
+
+Only percentile/min/max/checksum summaries survive; the duration vector is sorted
+and discarded. An independent reviewer cannot recompute percentiles, inspect
+quantization frequencies, or locate bursts in observation order. Three runs do
+not establish repeatability under controlled scheduling or thermal conditions.
+
+Required: save unsorted samples or a justified histogram plus ordered outlier
+records after timing, run IDs and hashes; report cross-run variation. Retain the
+timer baseline and distinguish sampling uncertainty from clock resolution.
+Nearest-rank arithmetic is correct; no fabricated percentile was demonstrated.
+
+### A-009 — P3: standalone round-trip benchmark can wait indefinitely
+
+Location: `benchmarks/latency_bench.cpp:242-258`; `CMakeLists.txt:42-46`.
+
+The sender's push/pop loops have no deadline. The exception join guard cannot
+handle lack of progress inside those loops. CTest's 120-second limit applies only
+to unit tests, not the standalone benchmark. A regression or stalled worker can
+prevent an unattended run from producing a failure report.
+
+Required: an external run timeout or untimed watchdog, preserving timed-path
+integrity; archive nonzero/timeout outcomes. This audit used a 30-second external
+timeout and observed normal completion. No existing deadlock was demonstrated.
+
+Verified timing properties: supported GCC/Clang memory-clobber escapes materialize
+state before the ending clock read; validation/sorting/allocation stay outside
+the measured operation; timer overhead is included; quantiles use nearest rank.
+The observed 41 ns positive clock step makes a local-pair median of zero
+unresolved, not zero work. RTT remains a two-queue handshake, not one-way or
+tick-to-trade latency. Unpinned threads and uncontrolled DVFS/background load
+remain disclosed limitations. No performance guarantee follows from these checks.
+
+## Build and verification gate
+
+### A-004 — P2: recoverable UBSan diagnostics can leave CTest green
+
+Location: `CMakeLists.txt:25-27,42-43`.
+
+`-fsanitize=address,undefined` is enabled without `-fno-sanitize-recover` or a
+CTest `UBSAN_OPTIONS=halt_on_error=1` environment. A separate negative-control
+program using equivalent flags prints signed-integer-overflow diagnostics while
+CTest reports 100% passed and exits 0. With `halt_on_error=1`, that same binary
+aborts (subprocess return -6 on this host). This reproduces the gate defect, not
+UB in Special Bot. [Clang documents recoverable UBSan behavior](https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html#usage).
+
+Required: make UBSan fatal in compile flags or test environment and verify the
+negative control is rejected. The actual project suite passed again with fatal
+UBSan enabled via environment, without reports. Archived original complete logs
+also contain no report, so prior no-report observations are not invalidated.
+
+## Verification executed during this audit
+
+| Check | Result |
+| --- | --- |
+| Existing release build and suite, seed 388 | Passed; 26 cases / 1,279,461 assertions |
+| Existing ASan/UBSan build, `UBSAN_OPTIONS=halt_on_error=1`, seed 388 | Passed; same cases/assertions; no report |
+| Existing TSan build and suite, seed 388 | Passed; same cases/assertions; no report |
+| Source / benchmark binary / vendored fingerprints | All nine source hashes, benchmark binary and three vendor hashes matched |
+| Layout and seeded counter-rollover probe | Passed; layout/sharing and FIFO across wrap recorded |
+| Recovery/loss probe | Reproduced rollback, terminal loss, and unvalidated timestamp boundaries |
+| UBSan negative control | Diagnostic with successful default CTest; fatal environment rejected it |
+| Separate unsanitized release benchmark, `--samples 200000` | All seven workloads completed; checksums matched Sprint 1 |
+
+The new run recorded L2 one/eight-update p50 84/208 ns, p99.9 250/292 ns;
+cross-thread RTT p99.9 709 ns (historical three-run range 292-541 ns). That
+variation is not attributed to a source regression: the binary is identical and
+host scheduling/background load are uncontrolled. Raw output is retained beside
+the probes; historical canonical results are unchanged.
+
+Injection precheck: 16 first-party text files scanned plus manual content review;
+no task-redirecting instruction found. This is a heuristic text-layer check, not
+a proof about arbitrary obfuscation, binary content or linked external material.
+
+## Historical research risks
 
 | ID | Finding | Status / required evidence |
 | --- | --- | --- |

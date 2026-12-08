@@ -2,6 +2,14 @@
 
 Updated: 2026-12-08. Stage: Sprint 1 engineering baseline; no trading results.
 
+Audit status: 3 P1 live-integration blockers (recovery epochs/bootstrap, terminal
+loss/freshness, snapshot coverage), 4 P2 validation/performance issues, 2 P3 tooling/
+evidence issues. No in-contract core race/corruption or hot-path allocator was
+found. Release, ASan with fatal UBSan, and TSan suites passed again. A separate
+negative control nevertheless showed that the default CTest UBSan configuration
+can stay green after a diagnostic. Adjacent event slots may share cache lines;
+their loaded-queue cost remains unmeasured. Details: `AUDIT_LOG.md`, A-001..009.
+
 ## Question
 
 Can local depth imbalance and cross-market information improve the net performance

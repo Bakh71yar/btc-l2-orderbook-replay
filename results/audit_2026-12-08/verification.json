@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-08 Europe/Berlin",
+  "audited_commit": "473592f",
+  "current_source_hashes_match_sprint1": true,
+  "current_benchmark_binary_matches_sprint1": true,
+  "hardware_readback": {
+    "cache_line_bytes": 128,
+    "model": "Mac15,12",
+    "cpu": "Apple M3"
+  },
+  "test_results_observed_in_this_audit": {
+    "release": {
+      "cases": 26,
+      "assertions": 1279461,
+      "seed": 388,
+      "exit_code": 0
+    },
+    "asan_ubsan": {
+      "cases": 26,
+      "assertions": 1279461,
+      "seed": 388,
+      "exit_code": 0
+    },
+    "tsan": {
+      "cases": 26,
+      "assertions": 1279461,
+      "seed": 388,
+      "exit_code": 0
+    }
+  },
+  "asan_ubsan_environment_override": "UBSAN_OPTIONS=halt_on_error=1",
+  "injection_precheck": {
+    "text_files": 16,
+    "candidates": 0,
+    "scope": "First-party source, project Markdown and CMake UTF-8 text. Heuristic plus manual content review; no proof of absence."
+  },
+  "probes": [
+    {
+      "probe": "spsc",
+      "compile": [
+        "/usr/bin/c++",
+        "-std=c++20",
+        "-O3",
+        "-march=native",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Iinclude",
+        "results/audit_2026-12-08/spsc_probe.cpp",
+        "-o",
+        "/var/folders/hr/xm551r890zbc7f86z7q4tj440000gn/T/specialbot-audit-wb8622mw/spsc"
+      ],
+      "exit_code": 0
+    },
+    {
+      "probe": "book",
+      "compile": [
+        "/usr/bin/c++",
+        "-std=c++20",
+        "-O3",
+        "-march=native",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-Iinclude",
+        "results/audit_2026-12-08/book_probe.cpp",
+        "-o",
+        "/var/folders/hr/xm551r890zbc7f86z7q4tj440000gn/T/specialbot-audit-wb8622mw/book"
+      ],
+      "exit_code": 0
+    },
+    {
+      "probe": "ubsan_control",
+      "default_ctest_exit_code": 0,
+      "halt_on_error_exit_code": -6,
+      "default_UBSAN_OPTIONS": "unset"
+    }
+  ],
+  "audit_benchmark": {
+    "command": [
+      "./build/latency_bench",
+      "--samples",
+      "200000"
+    ],
+    "exit_code": 0,
+    "timeout_seconds": 30,
+    "all_workload_checksums_match_sprint1": true,
+    "scope": "One separate unsanitized release rerun after build/test/probe work completed. Does not replace sprint1 canonical results. Unpinned; background host load uncontrolled."
+  },
+  "portable_ubsan_control_reproduced": true,
+  "vendored_checksums_match": true
+}

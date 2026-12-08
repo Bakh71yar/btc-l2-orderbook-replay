@@ -8,6 +8,22 @@ Sprint 1 complete: integer, bounded transactional L2 book; lock-free SPSC;
 Catch2 unit/differential/concurrency/allocation tests; release microbenchmarks.
 This is a research core, not a live market-making or matching engine.
 
+## Current skeptical audit
+
+Review of `473592f` on 2026-12-08: no in-contract core race/corruption or allocating
+hot-path operation found. Open findings: 3 P1 live-feed blockers, 4 P2 validation/
+performance issues and 2 P3 evidence/tooling issues; see `AUDIT_LOG.md` A-001..009.
+Recovery generation/bootstrap, terminal loss/freshness signaling and snapshot
+coverage enforcement must precede any live quoting. The default UBSan CTest gate
+can pass despite a diagnostic; a separate negative control reproduced this.
+Actual release, fatal-UBSan+ASan and TSan suites passed again (26 cases /
+1,279,461 assertions each). Cursor separation is correct; adjacent 224-byte slots
+can share cache lines, with performance impact still unmeasured.
+
+Evidence: `results/audit_2026-12-08/`. One additional identical-binary release run
+recorded one/eight-update L2 p99.9 250/292 ns and SPSC RTT p99.9 709 ns. It does not
+replace the historical table below; scheduling and background load were uncontrolled.
+
 ## Research hypothesis
 
 Inventory-aware passive quoting may benefit from local order book imbalance and
@@ -34,7 +50,7 @@ runner is not compiled with project-specific strict warnings or sanitizers.
 | Allocation test | 0 intercepted C++ allocations during construction, 10,000 book/queue events, gap and recovery; probe self-test passed |
 | ASan + UBSan | Entire suite passed; no sanitizer report in executed project tests |
 | ThreadSanitizer | Entire suite passed; no data-race report in executed project tests |
-| Independent source review | No blocking defect found; missing direct `<initializer_list>` include fixed |
+| Sprint 1 independent source review | No blocking core defect found then; direct `<initializer_list>` include fixed. Current prioritized findings are above. |
 
 Allocation interception covers `operator new`/`new[]`, aligned/nothrow variants,
 in the calling thread only. It does not intercept direct `malloc/realloc` or
