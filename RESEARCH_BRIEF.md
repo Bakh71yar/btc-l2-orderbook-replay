@@ -2,13 +2,10 @@
 
 Updated: 2026-12-08. Stage: Sprint 1 engineering baseline; no trading results.
 
-Audit status: 3 P1 live-integration blockers (recovery epochs/bootstrap, terminal
-loss/freshness, snapshot coverage), 4 P2 validation/performance issues, 2 P3 tooling/
-evidence issues. No in-contract core race/corruption or hot-path allocator was
-found. Release, ASan with fatal UBSan, and TSan suites passed again. A separate
-negative control nevertheless showed that the default CTest UBSan configuration
-can stay green after a diagnostic. Adjacent event slots may share cache lines;
-their loaded-queue cost remains unmeasured. Details: `AUDIT_LOG.md`, A-001..009.
+Audit resolution: all three P1/HIGH guarded-path findings A-001..003 addressed;
+no P0/CRITICAL was demonstrated. Fatal UBSan gate A-004 is fixed. Remaining
+allocation/performance evidence gaps and per-sample/standalone-loop limitations
+are listed in AUDIT_LOG.md. Real HTTP/WebSocket/gateway integration is not built.
 
 ## Question
 
@@ -21,35 +18,40 @@ C++20 market-by-price book with int64 tick/lot levels, fixed sorted arrays,
 whole-event transactions through two inline banks, inclusive sequence checking,
 and fail-closed snapshot recovery. One owner consumes complete normalized events
 through a bounded lock-free SPSC with acquire/release publication and reclamation.
-No live adapter, automatic REST recovery or strategy is implemented yet.
+Guarded feed integration now adds generation-tagged loss, owner-driven bootstrap/
+retry request tokens, same-domain freshness/floor checks and bounded prefix coverage.
+A real HTTP/WebSocket client, order gateway and strategy are not implemented.
 
 Tradeoff: contiguous storage and explicit atomic-batch correctness at the cost of
 O(depth) bank copying and insertion/deletion. Capacity/coverage are explicit;
 oversized data is rejected instead of silently turning an unknown book into top N.
 
-26 Catch2 cases / 1,279,461 assertions passed, including 20,000 differential
-batches, a 1M-payload concurrent stress test and a 100k-event integrated pipeline.
+61 Catch2 cases / 1,279,873 assertions passed, including 20,000 differential
+batches, a 1M-payload concurrent stress test, and 100k-event primitive and guarded
+concurrent pipelines.
 Release, ASan/UBSan and TSan checks passed. C++ allocation interception measured
 zero allocations in supported book/queue operations; its current-thread/new-only
 scope is documented. Strict flags include C++20, O3, march=native and Werror.
 
-## Measured latency
+## Latest measured latency
 
-Apple M3 / arm64, Apple Clang 15.0.0; first of three release runs, 20k warmup,
-128 levels/side, capacity 256. Nanoseconds; timer overhead included.
+Apple M3 host inventory from prior verification; arm64 / Apple Clang 15.0.0.
+First of three new release runs, 20k warmup, 128 levels/side, capacity 256.
+Nanoseconds, timer overhead included, unpinned synthetic workload.
 
 | Operation | p50 | p99 | p99.9 |
 | --- | ---: | ---: | ---: |
-| One-level L2 replacement | 125 | 209 | 375 |
-| Eight-level L2 batch | 208 | 250 | 333 |
-| Alternating best delete/reinsert | 125 | 250 | 292 |
-| Two-thread SPSC round trip (224 bytes each way) | 209 | 292 | 541 |
+| One-level L2 replacement | 125 | 417 | 1208 |
+| Eight-level L2 batch | 208 | 292 | 500 |
+| Two-thread SPSC RTT, 224 bytes each way | 209 | 292 | 584 |
+| Guarded publish + apply + quote, eight updates | 209 | 292 | 541 |
 
-Book: 200k samples/case; round trip: 100k. Observed positive clock step 41 ns;
-the local push/pop median is below resolution. Unpinned warm-cache synthetic
-workloads do not measure feed/order latency. No benchmark from another repository
-was reproduced or used as our result. Raw repetitions and environment are archived
-in `results/sprint1/`; full methodology is in `PROJECT_STATE.md`.
+Book/guarded: 200k samples; RTT: 100k. Observed clock step 41 ns. Across runs,
+one-update p99.9 was 250-1208 ns; guarded p99.9 541-542 ns. The first run's larger
+tail was retained. No controlled performance-regression cause was established.
+Guarded case includes health, sequence, timestamp and coverage checks in one
+thread; it is not feed or tick-to-trade latency. New logs, compile commands and
+fingerprints: results/fixes_2026-12-08/. Previous records remain unchanged.
 
 ## Proposed research experiment
 

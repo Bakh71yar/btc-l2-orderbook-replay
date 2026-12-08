@@ -1,0 +1,22 @@
+Start testing: Dec 08 19:26 CET
+----------------------------------------------------------
+1/1 Testing: specialbot_tests
+1/1 Test: specialbot_tests
+Command: "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes-tsan/specialbot_tests"
+Directory: /Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes-tsan
+"specialbot_tests" start time: Dec 08 19:26 CET
+Output:
+----------------------------------------------------------
+Randomness seeded to: 2617662858
+===============================================================================
+All tests passed (1279873 assertions in 61 test cases)
+
+<end of output>
+Test time =   0.87 sec
+----------------------------------------------------------
+Test Passed.
+"specialbot_tests" end time: Dec 08 19:26 CET
+"specialbot_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 08 19:26 CET

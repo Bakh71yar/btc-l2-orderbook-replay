@@ -1,4 +1,5 @@
 #include "specialbot/l2_book.hpp"
+#include "specialbot/recovering_book.hpp"
 #include "specialbot/spsc_ring.hpp"
 #include "specialbot/types.hpp"
 
@@ -12,6 +13,7 @@
 #include <exception>
 #include <iostream>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
@@ -148,6 +150,63 @@ Result book_case(const char* name, std::size_t samples,
         });
 }
 
+Result guarded_feed_case(std::size_t samples) {
+    using Owner = specialbot::RecoveringBook<256, 8, 1024, 128>;
+    Owner::Channel channel;
+    const specialbot::RecoveryConfig config{1000000000, 1000000000, 3, 8};
+    Owner owner(channel, config);
+    (void)channel.begin_session();
+    owner.poll(1);
+    const auto request = owner.snapshot_request();
+    if (!request) { throw std::runtime_error("guarded benchmark request missing"); }
+
+    std::array<specialbot::Level, 128> bids{};
+    std::array<specialbot::Level, 128> asks{};
+    for (std::size_t i = 0; i < bids.size(); ++i) {
+        bids[i] = {100000 - static_cast<std::int64_t>(i), 100};
+        asks[i] = {100100 + static_cast<std::int64_t>(i), 100};
+    }
+    if (!owner.accept_snapshot(*request, 0, bids, asks,
+                               specialbot::CoverageKind::top_prefix,
+                               specialbot::CoverageKind::top_prefix, 1, 1)) {
+        throw std::runtime_error("guarded benchmark snapshot rejected");
+    }
+    Event bridge{};
+    bridge.first_sequence = 1;
+    bridge.last_sequence = 1;
+    bridge.receive_time_ns = 1000;
+    if (!channel.try_publish(bridge) || !owner.quotes(1000)) {
+        throw std::runtime_error("guarded benchmark bridge rejected");
+    }
+
+    // Both monotonic timestamps and sequence IDs advance through warmup and
+    // measurement. These are synthetic inputs, not measured network timestamps.
+    auto events = make_events(samples, 8);
+    for (std::size_t i = 0; i < events.size(); ++i) {
+        events[i].first_sequence = i + 2;
+        events[i].last_sequence = i + 2;
+        events[i].receive_time_ns = (i + 2) * 1000;
+    }
+    return measure("guarded_feed_publish_apply_quote_8", samples,
+        [&](std::size_t i) {
+            const bool published = channel.try_publish(events[i]);
+            auto quote = owner.quotes(events[i].receive_time_ns);
+            escape(channel);
+            escape(owner);
+            if (!published) { quote.reset(); }
+            return quote;
+        },
+        [&](const std::optional<specialbot::GuardedQuotes>& quote, std::size_t i) {
+            if (!quote || quote->sequence != events[i].last_sequence ||
+                quote->bid.price != 100000 || quote->ask.price != 100100 ||
+                owner.committed_sequence() != quote->sequence) {
+                throw std::runtime_error("guarded benchmark quote rejected/mismatched");
+            }
+            return quote->sequence ^ static_cast<std::uint64_t>(quote->bid.price) ^
+                   static_cast<std::uint64_t>(quote->bid.quantity);
+        });
+}
+
 std::int64_t observed_clock_step() {
     auto previous = Clock::now();
     auto minimum = std::numeric_limits<std::int64_t>::max();
@@ -270,6 +329,11 @@ int main(int argc, char** argv) {
         stop.store(true, std::memory_order_relaxed);
         responder.join();
         print(cross_result);
+
+        // Same-thread publication + bounded owner pump + guarded quote read.
+        // This includes health/epoch, sequence, timestamp and coverage checks;
+        // it does not claim inter-thread queueing or real feed latency.
+        print(guarded_feed_case(samples));
     } catch (const std::exception& error) {
         std::cerr << "benchmark failed: " << error.what() << '\n';
         return 1;

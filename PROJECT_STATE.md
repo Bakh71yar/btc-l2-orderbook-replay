@@ -1,121 +1,129 @@
 # Project State
 
-Updated: 2026-12-08 (Europe/Berlin).
+Updated: 2026-12-08 (Europe/Berlin). Baseline audit: `66d0baa`.
 
-## Stage
+## Stage and audit resolution
 
-Sprint 1 complete: integer, bounded transactional L2 book; lock-free SPSC;
-Catch2 unit/differential/concurrency/allocation tests; release microbenchmarks.
-This is a research core, not a live market-making or matching engine.
+Sprint 1 core plus guarded feed/recovery integration implemented. No demonstrated
+P0/CRITICAL existed in the audit. All three P1/HIGH findings A-001, A-002 and A-003
+are addressed for the supported normalized feed -> guarded quote path. The lower
+level L2Book remains a reconstruction primitive, not authority to submit orders.
 
-## Current skeptical audit
+- A-001: owner-driven bounded bootstrap/replay and retry state machine, exact
+  generation/session/request tokens, same-domain sequence floor, and fresh
+  advancing diff required after snapshot. Ordinary reconnect retains the floor;
+  only an explicit genuine sequence-domain reset permits lower sequence IDs.
+- A-002: coherent out-of-band atomic health invalidates on full-ring loss or
+  disconnect even without a later packet. Gate validates local monotonic clocks,
+  producer receive age and continuity; stale sequence traffic cannot renew it.
+- A-003: sorted complete/prefix coverage metadata, immutable safe-price bounds,
+  and configured multi-level decision depth; unknown deeper updates never widen
+  the certified snapshot domain. Exhaustion triggers gated recovery.
+- A-004/P2: UBSan compile policy is fatal, with a separate negative control that
+  requires both a signed-overflow diagnostic and nonzero process exit.
 
-Review of `473592f` on 2026-12-08: no in-contract core race/corruption or allocating
-hot-path operation found. Open findings: 3 P1 live-feed blockers, 4 P2 validation/
-performance issues and 2 P3 evidence/tooling issues; see `AUDIT_LOG.md` A-001..009.
-Recovery generation/bootstrap, terminal loss/freshness signaling and snapshot
-coverage enforcement must precede any live quoting. The default UBSan CTest gate
-can pass despite a diagnostic; a separate negative control reproduced this.
-Actual release, fatal-UBSan+ASan and TSan suites passed again (26 cases /
-1,279,461 assertions each). Cursor separation is correct; adjacent 224-byte slots
-can share cache lines, with performance impact still unmeasured.
+No new blocking defect was found by independent source review. Open P2 work:
+whole-process allocator evidence (A-005), loaded-slot/cache behavior (A-006), and
+full depth/batch/error workload matrix (A-007). A-008 remains open: individual
+latency samples are not archived. A-009 is mitigated by the new external timeout
+runner; direct standalone binary loops remain unbounded. See AUDIT_LOG.md.
 
-Evidence: `results/audit_2026-12-08/`. One additional identical-binary release run
-recorded one/eight-update L2 p99.9 250/292 ns and SPSC RTT p99.9 709 ns. It does not
-replace the historical table below; scheduling and background load were uncontrolled.
+## Build and verification
 
-## Research hypothesis
+Fresh build directories: `build-fixes`, `build-fixes-asan`, `build-fixes-tsan`.
+All project targets use `-std=c++20 -O3 -march=native -Wall -Wextra -Wpedantic
+-Werror`; ASan/UBSan adds `-fno-sanitize-recover=all`. Catch2 3.8.1 remains a separate
+uninstrumented upstream runner; project test TUs and core accesses are instrumented.
 
-Inventory-aware passive quoting may benefit from local order book imbalance and
-cross-market lead-lag signals after realistic execution costs. Profitability is
-unproven; no particular production strategy is attributed to Quadrature.
-
-## Build and correctness checks
-
-Host: Apple M3, Mac15,12, arm64, 8 physical/logical cores, 16 GiB RAM,
-128-byte cache lines; macOS Darwin 24.0.0. Apple Clang 15.0.0, CMake 4.5.0.
-Exact commands, compiler build string and file hashes: `results/sprint1/environment.json`.
-
-Project compiler flags: `-std=c++20 -O3 -march=native -Wall -Wextra -Wpedantic -Werror`.
-Catch2 3.8.1 is vendored; no build-time network is required. Its separate upstream
-runner is not compiled with project-specific strict warnings or sanitizers.
-
-| Check | Observed result |
+| Check | Executed result |
 | --- | --- |
-| Release build | Passed with required flags; compiler commands archived |
-| Catch2 suite | 26 cases, 1,279,461 assertions passed; direct run seed 388 |
-| Differential L2 test | 20,000 deterministic complete batches matched independent `std::map` reference |
-| SPSC concurrent integrity | 1,000,000 128-byte payloads, all fields ordered/intact |
-| Integrated pipeline | 100,000 normalized depth events, two threads, correct book/sequence |
-| Allocation test | 0 intercepted C++ allocations during construction, 10,000 book/queue events, gap and recovery; probe self-test passed |
-| ASan + UBSan | Entire suite passed; no sanitizer report in executed project tests |
-| ThreadSanitizer | Entire suite passed; no data-race report in executed project tests |
-| Sprint 1 independent source review | No blocking core defect found then; direct `<initializer_list>` include fixed. Current prioritized findings are above. |
+| Clean-directory release compile and CTest | Passed |
+| Direct release test run, RNG seed 388 | 61 cases / 1,279,873 assertions passed |
+| ASan + fatal UBSan CTest | 2/2 passed: project suite + negative-control wrapper |
+| TSan CTest | 1/1 passed; no report in executed project suite |
+| UBSan negative control | Intentional overflow rejected with exit 1 despite halt_on_error=0 |
+| Legacy concurrent transport | 1M 128-byte payloads, ordering/integrity |
+| Guarded concurrent pipeline | 100k events, consumer-owned state and quote consistency |
+| Allocation scope | 0 intercepted current-thread C++ allocations through guarded setup, recovery, 10k event/quote cycles and disconnect |
+| Failure/recovery regressions | Crossed REST-response tokens, rollback, explicit reset, terminal loss, stale backlog, silence, invalid clocks, bounded retries/bootstrap, aged replay, coverage/depth exhaustion passed |
 
-Allocation interception covers `operator new`/`new[]`, aligned/nothrow variants,
-in the calling thread only. It does not intercept direct `malloc/realloc` or
-other threads. Source inspection found no allocating operations in the supported
-book/event/queue hot paths. Tests are evidence, not proof for every execution.
+Allocation interception does not detect direct C malloc/realloc or worker-thread
+allocation. Fixed-array source review found no allocating supported hot-path
+operation; the broader allocator audit remains open. Sanitizer success is evidence
+for executed paths, not a proof over all interleavings.
 
-## Measured latency (nanoseconds)
+Commands, source/binary hashes and full CTest outputs are archived under
+`results/fixes_2026-12-08/`. Compiler: Apple Clang 15.0.0, arm64. Hardware identity
+references the prior verified M3/Mac15,12/16-GiB/128-byte-cache-line inventory; it
+was not queried again during this fix run. Current OS/compiler strings are in
+`environment.json`.
 
-Canonical **first run**, selected by order rather than best result. Three complete
-unsanitized release runs are archived in `results/sprint1/run_0{1,2,3}.csv`.
+## Latest measured latency (nanoseconds)
+
+Canonical first of three new unsanitized release runs, selected by order rather
+than lowest latency. Previous Sprint 1 and audit records are retained unchanged.
 
 | Workload | Samples | p50 ns | p99 ns | p99.9 ns |
 | --- | ---: | ---: | ---: | ---: |
-| Timer / compiler-barrier baseline | 200,000 | 41 | 42 | 42 |
-| L2: one existing-level replacement | 200,000 | 125 | 209 | 375 |
-| L2: eight existing-level replacements | 200,000 | 208 | 250 | 333 |
-| L2: alternating best deletion/reinsertion | 200,000 | 125 | 250 | 292 |
-| L2: alternating front insertion/deletion | 200,000 | 125 | 208 | 250 |
-| SPSC: local push+pop pair, 224-byte event | 200,000 | 0* | 42 | 42 |
-| SPSC: two-thread round trip, 224 bytes each way | 100,000 | 209 | 292 | 541 |
+| Clock / barrier baseline | 200,000 | 41 | 42 | 83 |
+| L2: one replacement at 128/side | 200,000 | 125 | 417 | 1208 |
+| L2: eight replacements at 128/side | 200,000 | 208 | 292 | 500 |
+| L2: alternating best delete/reinsert | 200,000 | 125 | 292 | 500 |
+| L2: alternating front insert/delete | 200,000 | 125 | 333 | 541 |
+| SPSC: local push+pop, 224-byte event | 200,000 | 0 | 42 | 42 |
+| SPSC: two-thread RTT, 224 bytes each way | 100,000 | 209 | 292 | 584 |
+| Guarded publish + apply + quote, eight updates | 200,000 | 209 | 292 | 541 |
 
-`*` Zero is the recorded quantized duration, not zero execution cost. The minimum
-observed positive clock step is **41 ns**, despite `steady_clock`'s nominal 1 ns
-duration unit. Local-pair median is below this timer's resolution; no claim of
-0 ns queue latency is valid. Timer overhead is included, never subtracted.
+The local pair's recorded zero median is below the observed **41 ns** positive
+clock step, not zero work. Timer overhead is included; no subtraction or trimming.
+Warmup: 20k/case. 128 live levels/side, capacity 256; synthetic deterministic
+inputs. Per-operation steady_clock and nearest-rank percentiles. Inputs/storage,
+validation, sorting and CSV writing are outside timing; results are consumed and
+compiler barriers materialize state. Guarded case includes publication, event
+copy, health/session, bounded pump, sequence/timestamp/coverage and quote gate;
+it is same-thread and does not measure inter-thread queueing or network latency.
+RTT is a two-thread/two-queue handshake, not one-way feed or tick-to-trade latency.
 
-Across all three runs, one-replacement p50 was 84-125 ns and p99.9 209-375 ns;
-eight-replacement p99.9 was 292-333 ns; SPSC round-trip p99.9 was 292-541 ns.
-Do not treat one warm-cache run as a deployment guarantee.
+All three run checksums match. One-update L2 p99.9 spans 250-1208 ns; eight-update
+p99.9 292-500 ns; RTT p99.9 584-667 ns; guarded path p99.9 541-542 ns. The noisier
+first run is retained. Scheduling, affinity, DVFS, thermals and background load
+were uncontrolled; causation of cross-run tail differences is not established.
+No task compilation/tests ran during measurements. The harness limits each
+process to 30 seconds and archives nonzero/timeout outcomes.
 
-Method: 20,000 warmups per case; capacity 256/side with 128 initially live levels
-per side; deterministic synthetic events; whole-batch validation and bank-copy
-cost included; per-operation `steady_clock` timing; nearest-rank percentiles.
-Inputs and sample storage are allocated outside timed regions, results are
-consumed, compiler barriers prevent elision, validation/sorting are untimed.
-No task compilation/tests ran during the recorded measurements. Threads were
-unpinned; scheduler, frequency, thermals and background load were uncontrolled.
-Round trip includes two queues, busy-waiting and the OS. This is neither one-way
-feed latency nor live tick-to-trade/exchange latency. No real feed was benchmarked.
+Reproduce into a new output directory:
 
-## Research and delivery boundaries
+```sh
+python3 scripts/run_benchmarks.py --build build-fixes --output results/new_run --runs 3 --samples 200000 --timeout 30
+```
 
-Playwright successfully read official Binance/Boost sources and the C++20 draft
-through an isolated headless instance after the shared MCP profile was busy.
-Context7/sequential-thinking were unavailable; primary documentation substituted.
-Sources, storage alternatives and assumptions: `docs/RESEARCH.md`.
+## Supported boundary and next work
 
-The core detects sequence gaps, hides invalid books and recovers via a supplied
-snapshot. Automatic REST fetch/retry, snapshot coverage, session epochs and
-transport-overflow signaling are not implemented. Oversized snapshots/events are
-rejected, not truncated. The adapter must certify coverage; 256 is not a claim
-that a finite top-256 exchange snapshot reconstructs every deeper level.
+RecoveringBook is the only supported source of authorized quote observations.
+Network producer never mutates its book. GuardedQuotes carries the coherent feed
+stamp and sequence; a future gateway must call current() immediately before
+submission. Authorization cannot freeze a concurrent producer or retract orders
+already resting at a venue. Snapshot request tokens are scheduled automatically
+on faults/timeouts, but a real HTTP/WebSocket client, REST response decoder,
+exchange coverage certification and order cancellation/gateway are not implemented.
+The normalized tests and request/response interface do not claim live readiness.
+Prefix coverage assumes the venue actually supplies a contiguous best-outward
+snapshot. Caller times must share a local monotonic clock and thresholds need
+venue calibration. Poll/quotes must run before decisions; no background thread
+invalidates book state on behalf of an idle engine.
+
+Next: implement the venue I/O boundary servicing snapshot requests, captured
+replay, and live fault/cancellation integration. Extend allocation/performance
+validation for remaining P2 issues before deployment claims.
+
+## Research hypothesis and results
+
+Inventory-aware passive quoting with imbalance/lead-lag remains an unproven
+hypothesis. Venue/instrument/fees/data are not selected; sequence semantics are
+Binance-Spot-compatible only. No private-firm strategy is attributed.
 
 | Research metric | Status |
 | --- | --- |
-| Net PnL / spread / adverse selection / inventory drift / fees | Not measured; no trading simulation |
-| Sharpe / Sortino / max drawdown / turnover | Not measured |
-| Train / walk-forward out-of-sample validation | Not performed |
-| Venue / instrument / fee tier / historical dataset | Not selected; sequencing contract is Binance-Spot-compatible only |
-
-## Next sprint
-
-Implement a venue-specific capture/recovery adapter with bounded bootstrap buffers,
-loss/session-epoch signaling, coverage checks and deterministic captured-event
-replay. Test bootstrap races, gaps and overflow before adding strategy decisions.
-Then select timestamped L2/trade data, fees and compatible instruments. Compare
-passive and inventory-aware baselines, signal ablations and chronological holdout
-results under conservative execution assumptions.
+| Net PnL / spread / adverse selection / inventory drift / fees | Not measured; no simulation |
+| Sharpe / Sortino / maximum drawdown / turnover | Not measured |
+| Train / chronological walk-forward OOS | Not performed |

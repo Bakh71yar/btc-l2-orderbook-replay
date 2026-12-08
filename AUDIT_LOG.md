@@ -1,21 +1,43 @@
 # Audit Log
 
-Updated: 2026-12-08 (Europe/Berlin). Skeptical review of commit `473592f`.
+Updated: 2026-12-08 (Europe/Berlin). Initial skeptical review of `473592f`;
+P1 resolution follows audit commit `66d0baa`.
 
 ## Current audit verdict
 
-The bounded core passed the executed checks; no in-contract payload race,
-transactional corruption, integer-overflow defect, or allocating hot-path
-operation was found. This is not a live-ready feed engine. Three P1 integration
-blockers, four P2 validation/performance issues, and two P3 tooling/evidence issues
-remain open. No P0 defect was demonstrated. Existing disclosures do not close
-an implementation gap, but an explicitly deferred adapter is not a container bug.
+All three P1/HIGH findings A-001..003 are addressed for the supported normalized
+feed -> RecoveringBook -> guarded quote path. No P0/CRITICAL was demonstrated.
+The UBSan gate A-004/P2 is fixed with an executed failing-process negative control.
+Three P2 evidence/performance issues remain open (A-005..007); A-008 remains open
+and A-009 is externally mitigated while direct standalone loops remain unbounded.
+This is not a live-ready feed or order-submission system: HTTP/WebSocket, venue
+decoding and gateway/cancel integration remain outside the implemented boundary.
 
 Priority: **P0** = demonstrated critical corruption/race in supported use;
 **P1** = must close before a live feed can authorize quoting;
 **P2** = close before claiming comprehensive allocation/latency validation;
-**P3** = evidence or tooling hardening. All A-series findings below are **open**;
-this audit changes documentation and adds evidence, not the production core.
+**P3** = evidence or tooling hardening. Initial observations below are retained;
+each fixed finding has an explicit resolution/status rather than removing history.
+
+## Fix verification
+
+New production headers: `feed_channel.hpp`, `snapshot_coverage.hpp` and
+`recovering_book.hpp`. Raw L2Book remains a low-level reconstruction primitive;
+only RecoveringBook::quotes/current authorize supported quote observations.
+No change to the original SPSC memory-order contract or int64 level representation.
+
+Fresh release, ASan/fatal-UBSan and TSan builds passed after final source changes:
+61 cases / 1,279,873 assertions. Separate negative control forces recoverable-UBSan
+environment settings and still observes a diagnostic plus process exit 1.
+Independent read-only review found no additional blocking defect. Added regressions
+cover crossed responses, reconnect/reset, final loss, silence, queued stale data,
+bad clocks, bootstrap overflow, bounded retries, aged replay and decision depth.
+The guarded concurrent pipeline transferred 100k events with owner-only book access.
+
+New measurement record: [fix evidence](results/fixes_2026-12-08/README.md).
+Three release runs include an eighth, guarded path workload. Historical audit and
+Sprint 1 records remain unchanged. Current-thread C++ allocation interception also
+covers 10k guarded event/quote cycles but does not close whole-process A-005.
 
 Scope: every first-party C++ header, test translation unit, benchmark, CMake file,
 architecture/state/brief/research document, and archived measurement record.
@@ -31,6 +53,14 @@ benchmark-binary hashes match the Sprint 1 archive. Historical results are retai
 ## Order book recovery
 
 ### A-001 — P1: recovery has no coordinator, epoch, or snapshot freshness gate
+
+**Status: CLOSED for normalized guarded integration.** RecoveringBook schedules
+unique request tokens with feed stamp, request time and same-domain sequence
+floor. Bounded bootstrap/replay, response/bridge deadlines, retry budget and
+fail-closed exhaustion are implemented. Obsolete responses are ignored; a lower
+same-domain snapshot cannot roll back quotes. Only explicit sequence-domain reset
+permits lower IDs. A snapshot never authorizes quotes without a fresh advancing
+diff. Real REST I/O must service the request interface; no HTTP client is claimed.
 
 Location: `include/specialbot/l2_book.hpp:71-88,95-107`;
 `include/specialbot/types.hpp:31-36`; `ARCHITECTURE.md`, sequencing boundary.
@@ -51,6 +81,15 @@ Related: E-002, R-002.
 
 ### A-002 — P1: terminal transport loss and feed silence do not invalidate quotes
 
+**Status: CLOSED for normalized guarded integration.** FeedChannel publishes a
+coherent generation/session/connection health word independently of ring space.
+Full enqueue failure and disconnect invalidate at the next owner gate observation,
+including when no later event arrives. Quotes re-pump and recheck health, local
+clock monotonicity and advancing-event receive age; stale IDs do not refresh it.
+Network code never mutates the book. GuardedQuotes is a stamp/sequence token for
+future gateway revalidation, not a way to freeze concurrent transport or cancel
+already resting orders. An idle engine must poll/check before making decisions.
+
 Location: `include/specialbot/spsc_ring.hpp:53-62`;
 `include/specialbot/l2_book.hpp:41-46,95-107`;
 `include/specialbot/types.hpp:34`; `tests/pipeline_tests.cpp:23,29`.
@@ -70,6 +109,15 @@ and overflow during recovery. This is missing integration, not silent overwrite
 inside SPSC. Related: E-002.
 
 ### A-003 — P1: snapshot coverage is an unenforced caller obligation
+
+**Status: CLOSED for the selected finite-prefix decision-domain policy.**
+SnapshotCoverage derives immutable bid-floor/ask-ceiling bounds from validated
+best-first snapshots, with explicit complete/prefix side metadata. RecoveringBook
+enforces coverage for configured decision depth before every authorization and
+requests recovery upon exhaustion. Later deeper deltas never widen coverage.
+Tests include an unchanged unknown level outranking a newly known deeper level.
+The normalized adapter must still truthfully certify contiguous venue prefixes;
+the core cannot infer hidden exchange data or validate a falsely labeled snapshot.
 
 Location: `include/specialbot/l2_book.hpp:69-75,168-185`;
 `ARCHITECTURE.md`, snapshot coverage boundary.
@@ -175,6 +223,12 @@ Nearest-rank arithmetic is correct; no fabricated percentile was demonstrated.
 
 ### A-009 — P3: standalone round-trip benchmark can wait indefinitely
 
+**Status: MITIGATED / direct binary remains OPEN.** The supported measurement
+runner `scripts/run_benchmarks.py` uses a 30-second external per-process timeout,
+archives outputs and nonzero/timeout status, and refuses to overwrite old evidence.
+Direct invocation of latency_bench still has unbounded sender loops; use the
+runner for unattended runs. No untimed in-process watchdog was added.
+
 Location: `benchmarks/latency_bench.cpp:242-258`; `CMakeLists.txt:42-46`.
 
 The sender's push/pop loops have no deadline. The exception join guard cannot
@@ -197,6 +251,12 @@ remain disclosed limitations. No performance guarantee follows from these checks
 ## Build and verification gate
 
 ### A-004 — P2: recoverable UBSan diagnostics can leave CTest green
+
+**Status: CLOSED.** Project ASan/UBSan builds use `-fno-sanitize-recover=all`.
+A separate intentionally overflowing executable runs only under a CTest wrapper
+that requires nonzero exit AND the signed-overflow diagnostic. It passes even
+when environment asks UBSan to recover; a recoverable control binary was separately
+rejected by the wrapper. No intentional UB is part of the production passing suite.
 
 Location: `CMakeLists.txt:25-27,42-43`.
 

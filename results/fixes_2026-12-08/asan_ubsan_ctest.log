@@ -1,0 +1,38 @@
+Start testing: Dec 08 19:26 CET
+----------------------------------------------------------
+1/2 Testing: specialbot_tests
+1/2 Test: specialbot_tests
+Command: "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes-asan/specialbot_tests"
+Directory: /Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes-asan
+"specialbot_tests" start time: Dec 08 19:26 CET
+Output:
+----------------------------------------------------------
+Randomness seeded to: 2265341469
+===============================================================================
+All tests passed (1279873 assertions in 61 test cases)
+
+<end of output>
+Test time =   0.25 sec
+----------------------------------------------------------
+Test Passed.
+"specialbot_tests" end time: Dec 08 19:26 CET
+"specialbot_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/2 Testing: sanitizer_negative_control
+2/2 Test: sanitizer_negative_control
+Command: "/opt/homebrew/bin/cmake" "-DCONTROL_EXECUTABLE=/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes-asan/ubsan_negative_control" "-P" "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/cmake/CheckUbsanGate.cmake"
+Directory: /Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes-asan
+"sanitizer_negative_control" start time: Dec 08 19:26 CET
+Output:
+----------------------------------------------------------
+-- UBSan rejected signed overflow (1) despite halt_on_error=0
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"sanitizer_negative_control" end time: Dec 08 19:26 CET
+"sanitizer_negative_control" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 08 19:26 CET

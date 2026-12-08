@@ -1,0 +1,145 @@
+{
+  "recorded_utc": "2026-12-08T18:27:16.448141+00:00",
+  "os": "macOS-15.0-arm64-arm-64bit",
+  "machine": "arm64",
+  "compiler": "Apple clang version 15.0.0 (clang-1500.3.9.4)\nTarget: arm64-apple-darwin24.0.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin\n",
+  "base_commit": "66d0baa27f580318804d5f43f26ed9d352991726",
+  "source_sha256": {
+    "include/specialbot/feed_channel.hpp": "c275609b0584bc70ebe074134fe230d150ad74fc20e8a46937d94f096981f955",
+    "include/specialbot/l2_book.hpp": "ccecf9578b4d844ac6eb9dae71742efd52fef40b1b6ed25e717cd1ddc35176f9",
+    "include/specialbot/recovering_book.hpp": "e228b340dd60c2707a59803bbff20c74229819d6f323e3eb2bb3a02a36384d32",
+    "include/specialbot/snapshot_coverage.hpp": "a9dbf7f34e03e97b240f475d7c25774b9763b0961207145b7948c50b74a766a7",
+    "include/specialbot/spsc_ring.hpp": "cd676e97e64e53eb94af5f0a148b8a1065db0831e18c04c2bed075b627e46bd6",
+    "include/specialbot/types.hpp": "2605fc7a135ac88590892a1ba6c583c35da2ee0782f51026d1d439b001d3529e",
+    "tests/allocation_tests.cpp": "1da038bd01b915026196c0fbb4aad9f468156d75de3f713d3e810b009634fb18",
+    "tests/feed_channel_tests.cpp": "6561136624a38b3fbf89727c30f099f0a3aa573cefad9a9f9372808526d2b012",
+    "tests/l2_book_tests.cpp": "987a6907334215cd7553c297a236508ac65c64f2ef1445942d200dc75cce3bdf",
+    "tests/pipeline_tests.cpp": "4e5cffad7afe2779d10544a274c7787db35e18b78a2c7cf283f1450ac24f6c43",
+    "tests/recovering_book_tests.cpp": "abd64399b283b1698a138754cb367d161894bcc50326b719ebd57eb895a04bc8",
+    "tests/recovery_adversarial_tests.cpp": "bf310461bf4271140b2a5aaa1764b77a3ed46b641a3d1bf8dd577295764cb75c",
+    "tests/snapshot_coverage_tests.cpp": "cd98f0c73aa3c2998c45ddb3d9b2229b7cf8e6e38a0425ce153b3105174b5fc4",
+    "tests/spsc_tests.cpp": "dab758f51137820e757f105ffc87e6ab0cbd124983b4c5faf83880e70bcd4b2c",
+    "tests/ubsan_negative_control.cpp": "52ff347f7ff807369fa6606fb85f0fce5d4b50e002b04a25f8989f094383c7fa",
+    "benchmarks/latency_bench.cpp": "a0e486076d25dc9e3169816b0a32890a527bfe41152ae5776ad17874adaa453a",
+    "CMakeLists.txt": "a26bf54abde0df64d549d2dedfaded7289e994825aff4f59b26759137be8c318",
+    "cmake/CheckUbsanGate.cmake": "3337bfce60fb58dd1b1a812efbd602355f93a8854b5b7922bbabe80aabffcb4a",
+    "scripts/run_benchmarks.py": "726bd614c086e7cf4e6656472aad0f749a83de5bc1e7c20de00cb6389a61e617"
+  },
+  "benchmark_binary_sha256": "87aad757de5914516f221b0f7c4505866c0f4271930e0a597eb553ba85b82282",
+  "compile_commands": [
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -o CMakeFiles/catch2_main.dir/third_party/catch2/catch_amalgamated.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2/catch_amalgamated.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2/catch_amalgamated.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes/CMakeFiles/catch2_main.dir/third_party/catch2/catch_amalgamated.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/l2_book_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/l2_book_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/l2_book_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes/CMakeFiles/specialbot_tests.dir/tests/l2_book_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/spsc_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/spsc_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/spsc_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes/CMakeFiles/specialbot_tests.dir/tests/spsc_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/allocation_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/allocation_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/allocation_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes/CMakeFiles/specialbot_tests.dir/tests/allocation_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/pipeline_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/pipeline_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/pipeline_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes/CMakeFiles/specialbot_tests.dir/tests/pipeline_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/snapshot_coverage_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/snapshot_coverage_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/snapshot_coverage_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes/CMakeFiles/specialbot_tests.dir/tests/snapshot_coverage_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/feed_channel_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/feed_channel_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/feed_channel_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes/CMakeFiles/specialbot_tests.dir/tests/feed_channel_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/recovering_book_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/recovering_book_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/recovering_book_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes/CMakeFiles/specialbot_tests.dir/tests/recovering_book_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/third_party/catch2\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/specialbot_tests.dir/tests/recovery_adversarial_tests.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/recovery_adversarial_tests.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/tests/recovery_adversarial_tests.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes/CMakeFiles/specialbot_tests.dir/tests/recovery_adversarial_tests.cpp.o"
+    },
+    {
+      "directory": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes",
+      "command": "/usr/bin/c++ -I\"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/include\" -O3 -DNDEBUG -std=c++20 -O3 -Wall -Wextra -Wpedantic -Werror -march=native -o CMakeFiles/latency_bench.dir/benchmarks/latency_bench.cpp.o -c \"/Users/bakhtiyarzhumagaly/Desktop/Special Bot/benchmarks/latency_bench.cpp\"",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/benchmarks/latency_bench.cpp",
+      "output": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes/CMakeFiles/latency_bench.dir/benchmarks/latency_bench.cpp.o"
+    }
+  ],
+  "command": [
+    "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/build-fixes/latency_bench",
+    "--samples",
+    "200000"
+  ],
+  "external_timeout_seconds": 30.0,
+  "runs": [
+    {
+      "index": 1,
+      "started_utc": "2026-12-08T18:27:16.475603+00:00",
+      "returncode": 0,
+      "csv_sha256": "38f44c33192b606cdbba7bfa7be2a11dfea0cda48f8e16059b7cee81605c09f2"
+    },
+    {
+      "index": 2,
+      "started_utc": "2026-12-08T18:27:16.976495+00:00",
+      "returncode": 0,
+      "csv_sha256": "594a0cff7bc43246a945d9dee0a95d23414ea99bc25bfb823e4e70d3d7ba9cab"
+    },
+    {
+      "index": 3,
+      "started_utc": "2026-12-08T18:27:17.237721+00:00",
+      "returncode": 0,
+      "csv_sha256": "5b90561c8a58148b3ffff9ea984d4c50b882f32938b7b27bf7c124afab3574f5"
+    }
+  ],
+  "canonical_run": "run_01.csv; first by order, not best latency",
+  "constraints": [
+    "Unpinned threads; scheduler/DVFS/background load uncontrolled",
+    "Synthetic warm-cache workload; timer overhead included",
+    "Individual durations not archived; per-run summaries only",
+    "Guarded pipeline case is same-thread, not one-way feed latency"
+  ],
+  "hardware_reference": "results/sprint1/environment.json; Apple M3 Mac15,12 16GiB 128-byte cacheline, independently read back during the prior audit; not re-read during this fix run",
+  "verification": {
+    "release": {
+      "status": "passed",
+      "cases": 61,
+      "assertions": 1279873,
+      "direct_seed": 388
+    },
+    "asan_ubsan": {
+      "status": "passed",
+      "ctest_tests": 2,
+      "fatal_compile_flag": "-fno-sanitize-recover=all",
+      "negative_control": "nonzero exit and signed overflow diagnostic required despite halt_on_error=0"
+    },
+    "tsan": {
+      "status": "passed",
+      "ctest_tests": 1
+    },
+    "quote_pipeline_events": 100000,
+    "allocation_probe": "zero C++ new forms in current thread through guarded recovery/10k event and quote path; not whole-process malloc interception"
+  }
+}

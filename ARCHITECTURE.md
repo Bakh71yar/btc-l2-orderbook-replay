@@ -1,15 +1,15 @@
 # Architecture
 
-Updated: 2026-12-08. Sprint 1 is implemented and measured; strategy, networking,
-execution simulation, and profitability remain future research.
+Updated: 2026-12-08. The Sprint 1 core is preserved and now integrated with an
+owner-driven recovery and quote-authorization layer. Session/generation handling,
+terminal loss, freshness and finite snapshot coverage are enforced by this layer.
+HTTP/WebSocket I/O, strategy, execution simulation and profitability remain future
+work. `AUDIT_LOG.md` records current finding status and verification evidence.
 
-Current audit (`AUDIT_LOG.md`, A-001..009): the bounded core's ownership and
-release/acquire design survived review and executed sanitizer checks. Live
-integration still requires a generation-aware recovery coordinator, an out-of-band
-loss/freshness signal and enforced snapshot coverage. These are release blockers
-for live quoting. Alignment isolates the cursors, not all adjacent payload slots;
-loaded/default-capacity latency and whole-pipeline allocator coverage remain open.
-See `results/audit_2026-12-08/` for the reproduced boundaries and verification gate.
+Alignment isolates cursors, not all adjacent payload slots. Loaded/default-capacity
+latency and whole-pipeline allocator coverage remain validation limits. Historical
+audit evidence stays in `results/audit_2026-12-08/`; current results are identified
+in `PROJECT_STATE.md`.
 
 ## Repository
 
@@ -18,13 +18,23 @@ include/specialbot/
   types.hpp          Integer levels and bounded complete depth events
   l2_book.hpp        Transactional, fixed-capacity market-by-price book
   spsc_ring.hpp      Single-producer/single-consumer event transport
+  feed_channel.hpp   Stamped events and coherent out-of-band transport health
+  snapshot_coverage.hpp Immutable prefix bounds and decision-depth checks
+  recovering_book.hpp Consumer-owned recovery, freshness and quote gate
 tests/
   l2_book_tests.cpp  Invariants, failure/recovery, differential reference
   spsc_tests.cpp     Capacity, FIFO, publication and reclamation
   pipeline_tests.cpp Two-thread normalized-event -> book integration
   allocation_tests.cpp C++ allocation interception and self-test
+  feed_channel_tests.cpp Loss, disconnect, generations and publication tests
+  snapshot_coverage_tests.cpp Prefix exhaustion and known-domain tests
+  recovering_book_tests.cpp Snapshot epochs, retry, bootstrap and quote-gate tests
+  recovery_adversarial_tests.cpp Boundary, clock and recovery regression tests
+  ubsan_negative_control.cpp Separate intentionally failing sanitizer control
 benchmarks/
-  latency_bench.cpp  Seven latency workloads, CSV output
+  latency_bench.cpp  Seven core workloads plus guarded feed pipeline, CSV
+scripts/run_benchmarks.py External timeout, immutable per-run evidence archive
+cmake/CheckUbsanGate.cmake Verifies fatal sanitizer behavior in a subprocess
 third_party/catch2/  Pinned Catch2 3.8.1 source, license and checksums
 docs/RESEARCH.md     Verified sources, alternatives and evidence limits
 results/sprint1/     Raw repetitions, environment and validation logs
@@ -45,30 +55,42 @@ the engine hot path. These public-engine patterns are documented with sources in
 
 ```mermaid
 flowchart LR
-  A[Future venue adapter / network owner] --> B[Normalize a complete event]
+  A[Future venue I/O / producer] --> B[FeedChannel: stamped complete events]
   B --> C[Bounded SPSC]
-  C --> D[Book owner: sequence gate]
-  D --> E[Inactive bank: absolute replacements]
-  E --> F[Validate final book and commit]
-  D --> G[Invalid: refuse reads]
-  F --> H[Future features, risk, quotes]
-  G --> I[Future REST recovery coordinator]
-  I --> C
+  B --> H[Atomic health: session / generation / connection]
+  C --> D[RecoveringBook: sole consumer and book owner]
+  H --> D
+  D --> E[L2 sequence and transactional application]
+  E --> F[Fresh bridge / coverage / age / backlog gate]
+  F --> G[Stamped GuardedQuotes]
+  G --> J[Future strategy and gateway: current recheck]
+  D --> K[Tokenized snapshot request]
+  K --> A
+  A --> L[Snapshot response with unchanged token]
+  L --> D
 ```
 
-The compiled pipeline test supplies normalized synthetic events to this queue
-and book. There is no live network adapter, REST client, strategy, or gateway yet.
-Only the consumer owns the book. Accessors are not thread safe. No reader may
-retain a `span` across any mutating call. The staging-bank commit is a logical
-transaction under single ownership, not concurrent atomic publication.
+Tests supply normalized synthetic events through these channels and owners.
+No live network adapter, REST client, strategy or gateway exists yet. The future
+I/O source services `snapshot_request()` and returns the exact token with its
+response; the coordinator never performs HTTP itself. Only the consumer owns
+the book. Raw `L2Book` accessors remain useful for reconstruction/tests, but only
+`RecoveringBook::quotes()` authorizes a decision. Its private book cannot be
+mutated by the producer. Accessors are not thread safe and no reader may retain
+a raw-book `span` across mutation. Bank commit is a single-owner logical
+transaction, not concurrent atomic publication.
 
 One producer alone calls `try_push`; one consumer alone calls `try_pop`. Queue
 construction/destruction require external synchronization. There is no reset,
 multi-producer support, blocking, or silent overwrite. A full queue returns false.
-A future live feed must invalidate the session on data loss and communicate that
-loss even if no later sequence exposes the last dropped packet. It must not retry
-indefinitely while wire buffers overrun. Synthetic tests use backpressure because
-their source can pause safely.
+`FeedChannel` wraps this ring. Failed `try_publish` increments its out-of-band
+generation before returning, so the final lost packet is observable without a
+later delta. `disconnect()` changes the coherent health stamp as well. The
+consumer observes health before/after pumping and before returning quotes;
+old-generation queued events are discarded. The network owner never invalidates
+or reads the book directly. No producer should retry indefinitely while wire
+buffers overrun. Legacy raw-SPSC tests use backpressure only because their
+synthetic source can pause safely.
 
 ## Integer representation and event contract
 
@@ -85,8 +107,12 @@ belong at a future feed boundary and must not round binary floating-point prices
 count, and inline `std::array<LevelUpdate, MaxUpdates>`. Default capacity is 64
 replacements; the benchmark uses 8 (224 bytes on this host). Counts above capacity
 and repeated `(side, price)` keys are invalid. An adapter must reject oversized
-events rather than truncate or split a decision boundary. Receive timestamps
-are carried but are not used by the book for causal-time validation.
+events rather than truncate or split a decision boundary. The raw L2 container
+does not interpret receive time. `RecoveringBook` validates it using the same
+positive local monotonic clock as caller-supplied `now_ns`: receive time cannot be
+zero, in the future, decreasing or older than `max_age_ns`. Equal times and age
+exactly equal to the maximum are accepted. Exchange timestamps do not satisfy
+this local-clock contract.
 
 ## L2 layout, transaction, and failure policy
 
@@ -108,9 +134,9 @@ For every accepted batch:
 No partial batch becomes a synchronized book. On a gap, invalid input, capacity
 failure, or final crossed/locked book, preserve the committed sequence and disable
 accessors. `bids()/asks()` return empty spans; best quotes return `nullopt`.
-Recovery requires a valid `load_snapshot`. Empty/one-sided synchronized books
-are representable; future quoting must require both sides rather than interpret
-`synchronized()` as tradable.
+Raw recovery requires a valid `load_snapshot`. Empty/one-sided synchronized books
+are representable. `RecoveringBook` requires both sides and the configured covered
+decision depth; raw `synchronized()` is deliberately insufficient authorization.
 
 Lookup is `O(log N)`, insertion/deletion `O(N)`, best access `O(1)`. Transactional
 copying costs `O(B+A)` for every applied event, including quantity replacements.
@@ -137,16 +163,69 @@ until a new explicit snapshot/session. Exact-next adapters may normalize IDs as
 `U=u`. Feeds with previous-ID, per-channel, or reset rules need their own verified
 validation rather than assuming this contract fits.
 
-`load_snapshot` accepts unsorted complete-domain levels, sorts within bounded
-arrays, and rejects duplicate keys, overflow, or invalid spread. It never keeps
-only top N while pretending the rest is known. The caller must certify coverage:
-a finite exchange snapshot cannot establish unobserved, unchanged deeper levels.
-The core cannot infer coverage from a bare level list. A future adapter must track
-it and stop/resync before unknown levels can affect best prices.
+Raw `load_snapshot` accepts unsorted levels, sorts within bounded arrays and
+rejects duplicate keys, overflow or invalid spread. It never truncates input.
+That permissive low-level operation is not the recovery authorization API.
 
-Automatic REST resynchronization is not implemented in Sprint 1. The core exposes
-invalid state and snapshot recovery. Bootstrap buffering, REST retry limits,
-session epochs and loss signaling are the next feed sprint.
+## Recovery state machine and quote authorization
+
+`RecoveringBook` owns states `disconnected`, `waiting_snapshot`, `awaiting_bridge`,
+`live` and `failed`. A coherent 64-bit `FeedStamp` encodes connection, 32-bit
+generation and 31-bit session. Generation changes for loss/reconnect without
+implicitly allowing sequence rollback. Ordinary `begin_session()` preserves the
+sequence domain and committed-sequence floor. Only explicit
+`begin_session(true)` establishes a verified new sequence domain and resets that
+floor. Counter exhaustion permanently disconnects before stamp reuse.
+
+On a new connected generation, gap, stale feed, invalid timestamp or lost
+coverage, the owner invalidates its book and emits a `SnapshotRequest`: stamp,
+request ID, request time and minimum sequence. Responses must match the pending
+token exactly, be fresh and not predate the request, and meet the sequence floor.
+Obsolete or crossed responses cannot roll the owner back. Snapshot failure,
+timeout, rejected contents or bootstrap overflow schedules another token until
+the configured attempt limit, then fails closed. Timeouts occur at or beyond
+their configured deadline; they are checked when the owner is polled, not by a
+background timer. A future I/O adapter must actually service these requests.
+
+Events arriving during recovery are held in a fixed bootstrap array. A valid
+snapshot is replayed with those events under the same continuity, timestamp and
+coverage checks. Snapshot acceptance alone never opens the quote gate: a fresh
+advancing diff must bridge past its sequence. Duplicate/stale events do not
+refresh applied-feed age. Silence is checked on every `poll()`/`quotes()` call;
+age greater than `max_age_ns` forces recovery. `now_ns` must never decrease.
+
+Each pump processes at most `QueueCapacity` envelopes. If that exact bound is
+reached, quotes stay unavailable until a later pump observes an empty queue,
+even if the previous pump happened to consume its last element. This deliberate
+extra observation avoids authorizing decisions under unknown backlog.
+
+`GuardedQuotes` copies the current bid/ask, sequence and health stamp. A future
+gateway must call `current(quote, now_ns)` immediately before submission; that
+call pumps again and rejects changed sequence/generation, stale data or other
+closed-gate conditions. A token records an observation and cannot freeze a
+concurrently changing producer or eliminate physical decision-to-send latency.
+
+## Finite snapshot coverage
+
+`SnapshotCoverage` requires a best-to-worst sorted, unique, positive normalized
+snapshot and explicit per-side `complete` or `top_prefix` metadata. The metadata
+must come from the verified venue/adapter contract, never local array capacity.
+An empty side cannot certify a finite prefix. A bare list cannot establish that
+it contains every real exchange level; wire parsing/venue truth remain the I/O
+boundary's responsibility.
+
+For `top_prefix`, the snapshot's final bid is the immutable known bid floor and
+its final ask the known ask ceiling. Later deltas may reveal deeper keys but
+cannot widen those certified bounds. `covers(book, decision_levels)` requires
+both sides to retain all requested levels inside their certified domains.
+If safe depth is removed, an unchanged unknown level might be better than a
+newly observed out-of-domain quote. The coordinator therefore closes the quote
+gate and requests recovery rather than selecting that worse known quote.
+
+Actual REST fetching/retries, WebSocket receipt and response parsing are not
+implemented. The implemented automatic retry mechanism produces bounded request
+tokens; the external I/O source must honor the clock, completeness, session and
+whole-event contracts before any live deployment.
 
 ## SPSC memory ordering and layout
 
@@ -172,6 +251,23 @@ All Capacity slots are usable. Capacity is a nonzero power of two below half the
 unsigned counter range. Slot index is `cursor & (Capacity-1)`; distance is unsigned
 subtraction. Modulo arithmetic is defined across `2^64` rollover. Tests wrap
 physical slots repeatedly; actual `2^64` counter rollover was not run.
+
+## Verification and measurement boundaries
+
+Project targets retain C++20/O3/native/Wall/Wextra/Wpedantic/Werror. ASan/UBSan adds
+`-fno-sanitize-recover=all`; a separate negative control proves signed overflow
+terminates the subprocess even if `UBSAN_OPTIONS=halt_on_error=0`. The wrapper
+also requires the expected diagnostic so an unrelated launch failure cannot pass.
+Build both the main suite and control before full ASan CTest execution.
+
+The seven original core microbenchmarks remain comparable by named workload.
+The eighth, `guarded_feed_publish_apply_quote_8`, times same-thread publication,
+owner pumping/application and guarded quote retrieval at 128 levels per side
+and eight decision levels. Snapshot installation and bridge setup are outside
+measurement; timestamp/health/coverage checks are inside. This adds integration
+cost evidence, not a loaded-queue/default-capacity or live-latency guarantee.
+Use `scripts/run_benchmarks.py` for three externally time-bounded release runs
+and immutable summary/hash archives. No individual ordered samples are retained.
 
 ## Strategy and accounting roadmap
 

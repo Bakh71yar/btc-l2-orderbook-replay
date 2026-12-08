@@ -1,9 +1,11 @@
 # Special Bot
 
 A C++20 research core for a future microstructure market-making and lead-lag
-experiment. Sprint 1 implements fixed-point L2 reconstruction and bounded SPSC,
-with deterministic correctness tests and measured microbenchmarks. No live
-trading, execution simulator, or demonstrated alpha exists yet.
+experiment. The fixed-point L2/SPSC core now has a guarded feed integration:
+generation-aware loss handling, bounded snapshot recovery, freshness checks and
+enforced decision-depth coverage. Deterministic tests and release microbenchmarks
+exercise these contracts. No live HTTP/WebSocket client, trading gateway,
+execution simulator or demonstrated alpha exists yet.
 
 ## Build and test
 
@@ -15,7 +17,6 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j 4
 ctest --test-dir build --output-on-failure
 ./build/specialbot_tests --reporter compact --rng-seed 388
-./build/latency_bench --samples 200000
 ```
 
 Project targets use `-std=c++20 -O3 -march=native -Wall -Wextra -Wpedantic -Werror`.
@@ -25,7 +26,7 @@ Catch2 runner does not inherit strict project warnings.
 
 ```sh
 cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Release -DSPECIALBOT_ASAN_UBSAN=ON
-cmake --build build-asan --target specialbot_tests -j 4
+cmake --build build-asan -j 4
 ctest --test-dir build-asan --output-on-failure
 cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Release -DSPECIALBOT_TSAN=ON
 cmake --build build-tsan --target specialbot_tests -j 4
@@ -33,7 +34,29 @@ ctest --test-dir build-tsan --output-on-failure
 ```
 
 ASan/UBSan and TSan require separate builds. Performance comes exclusively from
-unsanitized release builds after compilation/tests finish.
+unsanitized release builds after compilation/tests finish. ASan/UBSan compilation
+uses `-fno-sanitize-recover=all`. Its separate negative-control executable must
+emit the expected signed-overflow diagnostic and fail, even with a recovering
+UBSan environment; the CTest wrapper fails if either condition is missing.
+Building all ASan targets above includes this control before CTest runs.
+
+## Record benchmarks
+
+```sh
+cmake -S . -B build-fixes -DCMAKE_BUILD_TYPE=Release
+cmake --build build-fixes -j 4
+python3 scripts/run_benchmarks.py --build build-fixes --output results/measurement_example --runs 3 --samples 200000 --timeout 30
+```
+
+Choose an unused output directory before running the command. The recorder refuses to
+overwrite existing evidence, applies an external timeout to each process and
+archives nonzero/timeout outcomes. It stores eight CSV workload summaries plus
+metadata and source/binary fingerprints. The original seven L2/SPSC scenarios
+remain; the eighth times same-thread channel publication, owner application and
+guarded quote retrieval. It includes health, sequence, timestamp and coverage
+checks, but does not measure inter-thread queueing or live tick-to-trade latency.
+Individual ordered duration samples are not archived. The observed timer step,
+timer overhead and uncontrolled scheduling remain material limits.
 
 ## Contracts
 
@@ -43,9 +66,28 @@ unsanitized release builds after compilation/tests finish.
   its capacity is not permission to truncate a larger venue event.
 - `SpscRing<T,N>` has N usable slots, one producer/consumer, acquire/release
   synchronization and a target lock-free requirement. It never silently overwrites.
-- Snapshot loading restores the core after a gap. Automatic REST recovery,
-  snapshot coverage tracking and transport-loss propagation need a future adapter.
+- `FeedChannel<M,N>` adds one coherent atomic session/generation/connection stamp.
+  Failed publication and disconnect are observable out of band even with a full
+  ring. Only the producer changes transport health; only the consumer owns a book.
+- `RecoveringBook` is the quote authority. Use it with `FeedChannel` rather than
+  treating raw `L2Book::synchronized()` or best-price access as authorization.
+  `snapshot_request()` yields a generation-tagged request for external I/O; the
+  owner accepts only its current response, bounds retries/bootstrap storage and
+  requires a fresh advancing diff before quotes become available.
+- `SnapshotCoverage` derives immutable finite-prefix price boundaries. Both sides
+  must retain the configured decision depth inside those boundaries; deeper
+  updates cannot expand certified coverage. Coverage exhaustion triggers recovery.
+- Supply positive `now_ns` and receive timestamps from the same local monotonic
+  clock. Quote retrieval pumps the owner and enforces maximum age, including
+  silence/backlog. A snapshot alone cannot open the quote gate. Recheck stamped
+  `GuardedQuotes` with `current()` immediately before a future gateway submits it.
+
+Ordinary reconnect preserves the sequence domain and its rollback floor. Explicit
+`begin_session(true)` is reserved for a verified sequence-domain reset. HTTP and
+WebSocket transport, snapshot parsing and actual I/O servicing of requests are
+not implemented; the recovery coordinator does not itself fetch REST responses.
 
 See [architecture](ARCHITECTURE.md), [research](docs/RESEARCH.md),
 [verified results](PROJECT_STATE.md), [audit](AUDIT_LOG.md), and
-[review brief](RESEARCH_BRIEF.md). Raw results are in `results/sprint1/`.
+[review brief](RESEARCH_BRIEF.md). Historical Sprint 1 results are preserved in
+`results/sprint1/`; the state document identifies the current measurement archive.
