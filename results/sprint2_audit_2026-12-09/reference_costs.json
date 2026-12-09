@@ -1,0 +1,21 @@
+{
+  "accessed_date": "2026-12-09 Europe/Berlin",
+  "venue": "Bybit",
+  "symbol": "BTCUSDT",
+  "category": "linear perpetual",
+  "instrument_api": "https://api.bybit.com/v5/market/instruments-info?category=linear&symbol=BTCUSDT",
+  "current_tick_size_usdt": 0.1,
+  "instrument_documentation": "https://bybit-exchange.github.io/docs/v5/market/instrument",
+  "fee_source": "https://www.bybit.com/en/help-center/article/Trading-Fee-Structure",
+  "fee_tier": "Published base VIP 0 perpetual/expiry reference; regional/account/promotional terms can differ",
+  "maker_per_fill_bp": 2.0,
+  "taker_per_fill_bp": 5.5,
+  "illustrative_round_trip_fees_bp": {
+    "maker_maker": 4.0,
+    "maker_taker": 7.5,
+    "taker_taker": 11.0
+  },
+  "historical_january_2024_filters_or_fees_verified": false,
+  "account_fee_rate_verified": false,
+  "spread_slippage_fill_funding_or_pnl_estimated": false
+}

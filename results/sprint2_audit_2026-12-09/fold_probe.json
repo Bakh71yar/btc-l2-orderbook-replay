@@ -1,0 +1,182 @@
+[
+  {
+    "day": "2024-01-08",
+    "grid_n": 1655997,
+    "grid_min": 1704675600150,
+    "grid_max": 1704758399950,
+    "grid_step_unique": [
+      50
+    ],
+    "day_start": 1704672000000,
+    "models": {
+      "obi5": {
+        "finite_n": 1655925,
+        "train_to_nextday_n": 1655905,
+        "train_min": 1704675600150,
+        "train_max": 1704758398950,
+        "train_max_label_end": 1704758399950,
+        "oos_n": 1655905,
+        "oos_min": 1704675600150,
+        "oos_max": 1704758398950,
+        "oos_max_label_end": 1704758399950
+      },
+      "lead_d50": {
+        "finite_n": 1655277,
+        "train_to_nextday_n": 1655257,
+        "train_min": 1704675600150,
+        "train_max": 1704758398950,
+        "train_max_label_end": 1704758399950,
+        "oos_n": 1655257,
+        "oos_min": 1704675600150,
+        "oos_max": 1704758398950,
+        "oos_max_label_end": 1704758399950
+      },
+      "vpin": {
+        "finite_n": 1612794,
+        "train_to_nextday_n": 1612774,
+        "train_min": 1704677754000,
+        "train_max": 1704758398950,
+        "train_max_label_end": 1704758399950,
+        "oos_n": 1612774,
+        "oos_min": 1704677754000,
+        "oos_max": 1704758398950,
+        "oos_max_label_end": 1704758399950
+      }
+    }
+  },
+  {
+    "day": "2024-01-09",
+    "grid_n": 1728000,
+    "grid_min": 1704758400000,
+    "grid_max": 1704844799950,
+    "grid_step_unique": [
+      50
+    ],
+    "day_start": 1704758400000,
+    "models": {
+      "obi5": {
+        "finite_n": 1727730,
+        "train_to_nextday_n": 1727710,
+        "train_min": 1704758401200,
+        "train_max": 1704844798950,
+        "train_max_label_end": 1704844799950,
+        "oos_n": 1727710,
+        "oos_min": 1704758401200,
+        "oos_max": 1704844798950,
+        "oos_max_label_end": 1704844799950
+      },
+      "lead_d50": {
+        "finite_n": 1726455,
+        "train_to_nextday_n": 1726435,
+        "train_min": 1704758401850,
+        "train_max": 1704844798950,
+        "train_max_label_end": 1704844799950,
+        "oos_n": 1726435,
+        "oos_min": 1704758401850,
+        "oos_max": 1704844798950,
+        "oos_max_label_end": 1704844799950
+      },
+      "vpin": {
+        "finite_n": 1727676,
+        "train_to_nextday_n": 1727656,
+        "train_min": 1704758402100,
+        "train_max": 1704844798950,
+        "train_max_label_end": 1704844799950,
+        "oos_n": 1727656,
+        "oos_min": 1704758402100,
+        "oos_max": 1704844798950,
+        "oos_max_label_end": 1704844799950
+      }
+    }
+  },
+  {
+    "day": "2024-01-10",
+    "grid_n": 1728000,
+    "grid_min": 1704844800000,
+    "grid_max": 1704931199950,
+    "grid_step_unique": [
+      50
+    ],
+    "day_start": 1704844800000,
+    "models": {
+      "obi5": {
+        "finite_n": 1727976,
+        "train_to_nextday_n": 1727956,
+        "train_min": 1704844801200,
+        "train_max": 1704931198950,
+        "train_max_label_end": 1704931199950,
+        "oos_n": 1727956,
+        "oos_min": 1704844801200,
+        "oos_max": 1704931198950,
+        "oos_max_label_end": 1704931199950
+      },
+      "lead_d50": {
+        "finite_n": 1727088,
+        "train_to_nextday_n": 1727068,
+        "train_min": 1704844801900,
+        "train_max": 1704931198950,
+        "train_max_label_end": 1704931199950,
+        "oos_n": 1727068,
+        "oos_min": 1704844801900,
+        "oos_max": 1704931198950,
+        "oos_max_label_end": 1704931199950
+      },
+      "vpin": {
+        "finite_n": 1727958,
+        "train_to_nextday_n": 1727938,
+        "train_min": 1704844802100,
+        "train_max": 1704931198950,
+        "train_max_label_end": 1704931199950,
+        "oos_n": 1727938,
+        "oos_min": 1704844802100,
+        "oos_max": 1704931198950,
+        "oos_max_label_end": 1704931199950
+      }
+    }
+  },
+  {
+    "day": "2024-01-11",
+    "grid_n": 1728000,
+    "grid_min": 1704931200000,
+    "grid_max": 1705017599950,
+    "grid_step_unique": [
+      50
+    ],
+    "day_start": 1704931200000,
+    "models": {
+      "obi5": {
+        "finite_n": 1727715,
+        "train_to_nextday_n": 1727695,
+        "train_min": 1704931201200,
+        "train_max": 1705017598950,
+        "train_max_label_end": 1705017599950,
+        "oos_n": 1727695,
+        "oos_min": 1704931201200,
+        "oos_max": 1705017598950,
+        "oos_max_label_end": 1705017599950
+      },
+      "lead_d50": {
+        "finite_n": 1726322,
+        "train_to_nextday_n": 1726302,
+        "train_min": 1704931201500,
+        "train_max": 1705017598950,
+        "train_max_label_end": 1705017599950,
+        "oos_n": 1726302,
+        "oos_min": 1704931201500,
+        "oos_max": 1705017598950,
+        "oos_max_label_end": 1705017599950
+      },
+      "vpin": {
+        "finite_n": 1727679,
+        "train_to_nextday_n": 1727659,
+        "train_min": 1704931202100,
+        "train_max": 1705017598950,
+        "train_max_label_end": 1705017599950,
+        "oos_n": 1727659,
+        "oos_min": 1704931202100,
+        "oos_max": 1705017598950,
+        "oos_max_label_end": 1705017599950
+      }
+    }
+  }
+]

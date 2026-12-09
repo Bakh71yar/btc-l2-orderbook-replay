@@ -79,6 +79,15 @@ samples; the pooled primary 300s/900s analyses have 864/288 time blocks.
 
 ## Sprint 2 statistical results
 
+Independent audit of `6e1d14c` (2026-12-09): all 6,839,997 anchors matched an
+independent pandas backward-asof check for OBI5/y_1000. UTC train/OOS purge and
+nine primary 1s training fits passed; 86 Python tests passed again. The 2.13948%
+point estimate is reproduced. Consecutive paired-loss block correlations are
+0.50-0.74 at 300s and 0.55-0.83 at 900s: nominal CI/p calibration remains
+unresolved despite arithmetic reproduction and agreement of the two block scales.
+OBI receipt-time availability and net economic value remain P1 evidence gaps.
+See `AUDIT_LOG.md`, independent Sprint 2 audit, and `results/sprint2_audit_2026-12-09/`.
+
 Representative predeclared 1000 ms horizon, pooled over three OOS days. IC is raw
 signal/target Pearson correlation. Improvement = 1 - MSE(signal+controls) /
 MSE(controls), i.e. relative MSE reduction, not an additive change in total R2.
@@ -102,13 +111,23 @@ The VPIN model's larger prediction IC must not be attributed to VPIN: the model
 also contains volatility/activity controls; the signal's own IC is only 0.006253.
 
 These are conditional, four-day archival findings, not regime-robust or profitable
-trading evidence. 300s/900s blocks may still understate persistent dependence;
-there are only three OOS days. At 10ms roughly 99.999% of recorded-price labels
-are zero due to the published feed cadence/phase. The 10/25/50ms cells are computed
+trading evidence. Observed 300s/900s inter-block dependence can understate
+uncertainty; there are only three OOS days. Pooled OOS OBI10ms labels are
+97.830699% zero (Jan11: 93.493892%; Jan09/10: about 99.999%) due to the published
+feed cadence/phase. The 10/25/50ms cells are computed
 diagnostics, not resolved underlying-book returns or actionable alpha evidence.
 No observer receive timestamps or independently synchronized cross-venue clocks
 exist. Computational no-lookahead is checked under declared availability
 assumptions; physical cross-exchange causality is not fully proven.
+
+Economic scale audit: control/full RMSE is 1.707788/1.689421 bp, a 0.018368bp
+decrease (1.07552%). At median OOS price 46,435.95 and illustrative 0.1-USDT tick,
+that error decrease is 0.085292 USDT/0.852919 ticks; it is not a return or profit.
+Absolute full-model predictions have median/p99 0.240293/0.374576bp. Current
+published Bybit base VIP0 maker/taker fees are 2/5.5bp per fill; illustrative
+two-leg fees are 4/7.5/11bp. Current references do not certify January 2024/account
+terms; historical filters/fees and fill/spread/latency accounting remain unmeasured.
+References and calculations are retained with the independent audit.
 
 Artifacts: `results/sprint2/report.md`, `data_quality.md`, three inspected PNGs,
 fold/pooled metrics, coefficients, block errors, robustness CSV, exact source/input

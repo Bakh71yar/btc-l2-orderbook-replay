@@ -337,6 +337,13 @@ receive times, computational no-lookahead under declared event-time assumptions
 does not establish physical cross-exchange causality. A future captured feed must
 validate actual availability, delays, clocks and execution costs.
 
+Independent 2026-12-09 audit: all persisted OBI5/y_1000 alignments matched a
+separate pandas backward-asof implementation; train/OOS day boundaries and primary
+1s training fits also matched. For the actual OBI OOS subset, the two selected
+publication times differ by median 1000ms (p01/p99 996/1004ms; min/max 599/1201ms).
+This remains a recorded-asof target, not a fully observed matching-engine return.
+The target-venue OBI path also lacks measured observer receipt delay.
+
 ## Observed research result and engineering boundary
 
 The single locked run produced 189 fold rows, 63 pooled rows and 21 fixed coarser-
@@ -346,6 +353,14 @@ scales. Primary lead-lag and VPIN-like features did not demonstrate incremental
 value after controls/multiplicity. All horizon/depth/delay results, including
 negative and resolution-limited cells, remain in results/sprint2. No alpha model
 has been ported into live C++ quoting. This is a prediction result, not PnL.
+
+The audit reproduced the 2.13948% point estimate but measured 0.55-0.83 lag-1
+correlation between consecutive 900s paired-loss blocks. Independent resampling
+of those blocks does not establish calibrated coverage/p-values. Stronger
+dependence validation and independent periods remain required. Relative MSE
+reduction is not expected markout or fees paid; dated instrument/fee terms and
+execution accounting are not part of this pipeline. Prioritized findings and
+separate evidence are in `AUDIT_LOG.md` and `results/sprint2_audit_2026-12-09/`.
 
 ## Strategy and accounting roadmap
 

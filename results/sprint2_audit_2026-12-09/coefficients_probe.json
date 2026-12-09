@@ -1,0 +1,92 @@
+[
+  {
+    "fold": "2024-01-08..2024-01-08->2024-01-09",
+    "model": "obi5",
+    "train_n": 1655905,
+    "logged_train_n": 1655905,
+    "max_mean_error": 0.0,
+    "max_scale_error": 0.0,
+    "max_coef_error": 0.0,
+    "intercept_error": 0.0
+  },
+  {
+    "fold": "2024-01-08..2024-01-09->2024-01-10",
+    "model": "obi5",
+    "train_n": 3383635,
+    "logged_train_n": 3383635,
+    "max_mean_error": 0.0,
+    "max_scale_error": 0.0,
+    "max_coef_error": 0.0,
+    "intercept_error": 0.0
+  },
+  {
+    "fold": "2024-01-08..2024-01-10->2024-01-11",
+    "model": "obi5",
+    "train_n": 5111611,
+    "logged_train_n": 5111611,
+    "max_mean_error": 0.0,
+    "max_scale_error": 0.0,
+    "max_coef_error": 0.0,
+    "intercept_error": 0.0
+  },
+  {
+    "fold": "2024-01-08..2024-01-08->2024-01-09",
+    "model": "lead_d50",
+    "train_n": 1655257,
+    "logged_train_n": 1655257,
+    "max_mean_error": 0.0,
+    "max_scale_error": 0.0,
+    "max_coef_error": 0.0,
+    "intercept_error": 0.0
+  },
+  {
+    "fold": "2024-01-08..2024-01-09->2024-01-10",
+    "model": "lead_d50",
+    "train_n": 3381712,
+    "logged_train_n": 3381712,
+    "max_mean_error": 0.0,
+    "max_scale_error": 0.0,
+    "max_coef_error": 0.0,
+    "intercept_error": 0.0
+  },
+  {
+    "fold": "2024-01-08..2024-01-10->2024-01-11",
+    "model": "lead_d50",
+    "train_n": 5108800,
+    "logged_train_n": 5108800,
+    "max_mean_error": 0.0,
+    "max_scale_error": 0.0,
+    "max_coef_error": 0.0,
+    "intercept_error": 0.0
+  },
+  {
+    "fold": "2024-01-08..2024-01-08->2024-01-09",
+    "model": "vpin",
+    "train_n": 1612774,
+    "logged_train_n": 1612774,
+    "max_mean_error": 0.0,
+    "max_scale_error": 0.0,
+    "max_coef_error": 0.0,
+    "intercept_error": 0.0
+  },
+  {
+    "fold": "2024-01-08..2024-01-09->2024-01-10",
+    "model": "vpin",
+    "train_n": 3340450,
+    "logged_train_n": 3340450,
+    "max_mean_error": 0.0,
+    "max_scale_error": 0.0,
+    "max_coef_error": 0.0,
+    "intercept_error": 0.0
+  },
+  {
+    "fold": "2024-01-08..2024-01-10->2024-01-11",
+    "model": "vpin",
+    "train_n": 5068408,
+    "logged_train_n": 5068408,
+    "max_mean_error": 0.0,
+    "max_scale_error": 0.0,
+    "max_coef_error": 0.0,
+    "intercept_error": 0.0
+  }
+]

@@ -13,6 +13,12 @@ and A-009 is externally mitigated while direct standalone loops remain unbounded
 This is not a live-ready feed or order-submission system: live HTTP/WebSocket, venue
 decoding and gateway/cancel integration remain outside the implemented boundary.
 
+Independent Sprint 2 review of `6e1d14c` on 2026-12-09 confirms the recorded
+OBI5/1s point estimate and finds no computational future lookup or train/OOS
+boundary leak. It quantifies unresolved receipt-time, economic and uncertainty
+limits below. Observed serial dependence persists between bootstrap blocks;
+reproducing the CI/p arithmetic does not establish its statistical calibration.
+
 Priority: **P0** = demonstrated critical corruption/race in supported use;
 **P1** = must close before a live feed can authorize quoting;
 **P2** = close before claiming comprehensive allocation/latency validation;
@@ -66,7 +72,7 @@ the single locked run. These checks are not external market/regime validation.
 | S2-002 | Current-day-only trade inputs omitted prior-day delayed arrivals and the first one-second flow window. | Fixed before OOS: carry previous-day availability tail into causal flow features. |
 | S2-003 | Trailing own-return controls could bridge a long source gap despite fresh endpoints. | Fixed before OOS: same-segment and gap-count checks, regression test. |
 | S2-004 | Exchange timestamps cannot establish actual observer availability or synchronized cross-venue clocks. | Open evidence limit: strict event-time asof and declared delays tested; receipt-time capture required for physical causality. |
-| S2-005 | Historical L2 cadence about 100 ms cannot resolve genuine 10-50 ms targets. | Disclosed and gated: computed diagnostics excluded from primary positive-evidence criterion; about 99.999% of 10 ms labels are held-price zeros. |
+| S2-005 | Historical L2 cadence about 100 ms cannot resolve genuine 10-50 ms targets. | P2, disclosed and gated: computed diagnostics excluded from primary evidence. Pooled OOS OBI10ms labels are 97.8307% zero; approximately 99.999% applies to Jan09/10, not Jan11. See S2-015. |
 | S2-006 | Millions of overlapping labels are not independent; persistent VPIN/dependence can exceed 300s blocks. | Conditional inference only: fixed 300s and 900s block bootstrap, Bonferroni 21, daily results; only 3 OOS days, no regime-robust significance claim. |
 | S2-007 | Raw feature/model correlation can be mistaken for incremental contribution or profit. | Report separates raw feature IC, model IC, paired relative MSE reduction and controls. VPIN model IC is not attributed to VPIN; no fills/fees/PnL inferred. |
 | S2-008 | Arbitrary old processed files or changed feature sources could contaminate reproduction. | Strict CLI verifies exact frozen dates, all 4 products/day, preparation sources, quality/protocol/Parquet hashes and anchor counts. |
@@ -78,6 +84,197 @@ show confirmed incremental value after controls/multiplicity. These statements
 apply to this four-day archival experiment, not general profitability. Full
 artifacts: [research report](results/sprint2/report.md),
 [quality record](results/sprint2/data_quality.md), and `data/manifest.json`.
+
+## Independent Sprint 2 audit — 2026-12-09
+
+Audited commit: `6e1d14c`. All seven research Python modules and five test modules
+were reviewed; source/tests are unchanged from pre-result commit `97771e9`.
+Report, protocol, state/architecture, processed inputs and statistical artifacts
+were checked. [Reproducible evidence](results/sprint2_audit_2026-12-09/README.md)
+is separate from the unchanged original locked results.
+
+Research priorities: **P1** blocks an executable-edge or observer-causality claim;
+**P2** limits inferential/measurement validity; **P3** is reporting or future
+reproduction hardening. Eight topics remain open: two P1, three P2, three P3.
+S2-015 is a separate P3 documentation correction completed in this audit.
+No current in-contract lookahead or split defect was demonstrated.
+
+### 1. One-second target, OBI5 and as-of alignment
+
+Verified: `prepare.py:41-55,173-198,208-227` uses backward lookup. Features query
+`t-1ms`, hence publication timestamps strictly precede t; target endpoints query
+`<=t` and `<=t+1000ms`. No first-quote-after-horizon backfill occurs. Equal-time
+records are excluded from features and included in label endpoints deliberately.
+OBI5 uses five best levels, inverse-rank weights, and the complete atomic book
+(`orderbook.py:181-194,265-294`). Inclusive `mid` is not a fixed model input
+(`evaluate.py:43-61`). Gap/segment/freshness masks prevent carrying labels across
+invalid reconstruction periods.
+
+Independent `pandas.merge_asof`, without `build_day()`, checked all 6,839,997
+processed anchors: **zero OBI5 and zero y_1000 mismatches**, including NaNs,
+at tolerance 1e-12. This validates alignment against cached reconstructed books,
+not an independently captured feed.
+
+**S2-004 — P1 / OPEN: observer availability is unproven for OBI5 as well as lead-lag.**
+Locations: `research/prepare.py:173-185,204-207`; `research/orderbook.py:290-294`.
+Bybit ts is publication time, not local receipt. One millisecond excludes ties
+but is not a measured network/decoding delay. A past exchange timestamp can still
+describe information unavailable at the decision time. Computational chronology
+under the declared model passes; executable no-lookahead remains unproven.
+Close with receipt-time capture and predefined processing/decision delays on
+independent data, explicitly including target-venue OBI. Do not select a delay
+using the already observed OOS outcomes.
+
+**S2-011 — P2 / OPEN measurement limit: nominal 1s is a recorded-asof return.**
+Locations: `research/prepare.py:208-227`; `research/README.md`, target definition.
+For exactly 5,183,361 control-valid, day-purged OBI OOS rows, the interval between
+selected source publications is min 599ms, p01 996ms, median 1000ms, p99 1004ms,
+max 1201ms. Starting/ending quote-age medians are 53ms; maxima are 278/478ms.
+This agrees with the declared target, not an off-by-one bug or proof of the
+matching-engine mid at exact t. Retain the definition and age distributions;
+validate actual decision/markout timing with captured feeds. Future backfill is
+not an acceptable repair because it changes the estimand.
+
+### 2. Significance, tick size and fees
+
+Verified: control/full MSE is 2.916540524624197/2.854141794888010 bp^2;
+relative reduction is 0.021394775491497. All 63 pooled and 189 fold point metrics
+reconcile with original block sums to numerical precision. Both original
+300s/900s bootstrap outputs reproduce with their original seeds. Same-row
+controls, train-only scaling, weighted pooling and factor-21 Bonferroni arithmetic
+are correct. The 300s CI [1.72675%,2.68523%] and adjusted p=0.01049475 remain
+outputs of the declared conditional procedure; p is at its 2000-draw resolution
+floor, not a precisely estimated external significance level.
+
+**S2-006 — P2 / OPEN: empirical block dependence leaves CI/p calibration unresolved.**
+Locations: `research/evaluate.py:253-299`, especially independent draws at 278-290;
+`tests_python/test_evaluate.py:93-109`; `results/sprint2/loss_blocks.csv`.
+Consecutive mean paired-loss improvements for OBI5/1s have these lag-1 correlations:
+
+| OOS UTC day | 300s blocks | 900s blocks |
+| --- | ---: | ---: |
+| 2024-01-09 | 0.500446 | 0.546678 |
+| 2024-01-10 | 0.739286 | 0.829422 |
+| 2024-01-11 | 0.669784 | 0.778953 |
+
+The 900s sensitivity does not eliminate observed serial dependence. Independent
+block resampling may understate uncertainty or mishandle intraday nonstationarity;
+agreement at two scales does not establish nominal coverage. Only three OOS days
+exist. Tests cover deterministic positive/zero effects, not type-I error/coverage
+under autocorrelated losses. Bonferroni cannot correct miscalibrated input p-values.
+Close with coverage/dependence simulations, prespecified HAC or time-preserving
+bootstrap diagnostics and longer independent periods. Preserve the locked result
+as descriptive evidence: this does not demonstrate that the point estimate or
+positive daily signs disappear.
+
+**S2-009 — P1 / OPEN: forecast-error reduction has not established net economic value.**
+Locations: `research/evaluate.py:346-370`; `research/orderbook.py:291-294`;
+`results/sprint2/summary.json`. No execution/fee model exists in the research code.
+
+| Quantity | Independently checked value |
+| --- | ---: |
+| Control -> full RMSE | 1.707788 -> 1.689421 bp |
+| Absolute / relative RMSE decrease | 0.018368 bp / 1.07552% |
+| Median OOS mid | 46,435.95 USDT |
+| 0.1 USDT reference tick at that price | 0.021535 bp |
+| RMSE decrease converted at median price | 0.085292 USDT = 0.852919 reference ticks |
+| Absolute full-model prediction, median / p99 | 0.240293 / 0.374576 bp |
+| Maximum absolute full-model prediction | 3.091450 bp |
+
+RMSE decrease is not an expected return and must not be subtracted from fees.
+Sub-tick error reduction can still be statistically useful: expected values are
+continuous and mid can move on a half-tick lattice. The 2.14% number is not
+2.14bp alpha or executable profit.
+
+For scale, [Bybit's published base VIP0 perpetual fees](https://www.bybit.com/en/help-center/article/Trading-Fee-Structure),
+checked 2026-12-09, are maker 0.0200%=2bp and taker 0.0550%=5.5bp per fill.
+Illustrative two-leg fees are 4/7.5/11bp for maker-maker/maker-taker/taker-taker
+before spread/slippage/funding. No full-model prediction in this OOS sample
+exceeds even the 4bp reference cycle fee. This is a scale comparison, not PnL or
+a rejection of every passive quoting use: spread capture, fill-conditioned adverse
+selection, queues, VIP/rebates, inventory and exit policy are absent. Close with
+historically applicable costs and conservative quote/fill/latency/turnover
+accounting on new OOS periods.
+
+**S2-010 — P2 / OPEN: historical instrument filters and actual fee terms are not frozen.**
+Locations: `research/orderbook.py:33-34,43-66`; `research/protocol.json`;
+`data/manifest.json`; `results/sprint2/protocol.json`.
+Fixed scales 10/1000 validate decimal precision, not a dated exchange tick/lot/
+minimum-notional contract. The current public
+[BTCUSDT instrument response](https://api.bybit.com/v5/market/instruments-info?category=linear&symbol=BTCUSDT)
+reports tickSize=0.10; it does not certify January 2024 filter history. Historical
+maker/taker fees and an account/market-maker fee tier are not archived. Current
+base fees may differ by region/account/promotions and must not be treated as
+historical execution assumptions. Close with dated filters and fee/rebate terms,
+then validate tick/lot/order constraints separately from exact decimal parsing.
+Current predictive arithmetic is unaffected.
+
+**S2-012 — P3 / OPEN: report/plots call a relative MSE ratio incremental R2.**
+Locations: `research/evaluate.py:362,538,553,628`; `results/sprint2/report.md`.
+The metric is `1-MSE(full)/MSE(controls)`, not the additive difference between
+two total R2 scores with a common target-variance denominator. State/brief already
+explain this, but the standalone report/plots lack the formula near the label.
+Name it relative MSE reduction vs controls or define it explicitly. Historical
+outputs remain immutable here; no arithmetic error was found.
+
+**S2-015 — P3 / CLOSED documentation correction: 10ms zero fraction was misaggregated.**
+Original locations: `PROJECT_STATE.md`, `RESEARCH_BRIEF.md` interpretation;
+S2-005 summary. Pooled OOS OBI10ms zero fraction is 97.830699%, not approximately
+99.999%. Jan11 is 93.493892%; approximately 99.999% applies to Jan09/Jan10.
+Corrected the state/brief/audit summaries while preserving original metric files.
+The 1s result and exclusion of subcadence cells from actionable evidence are unchanged.
+
+### 3. Walk-forward folds and UTC boundaries
+
+Verified: `evaluate.py:146-154,221-224,373-385,419-475` selects earlier days only,
+purges `t >= test_midnight-1000ms`, and also purges each OOS day's final second.
+Actual OBI5/1s boundaries are:
+
+| OOS UTC day | Train N | OOS N | Last train label endpoint | First OOS anchor |
+| --- | ---: | ---: | --- | --- |
+| 2024-01-09 | 1,655,905 | 1,727,710 | Jan08 23:59:59.950 | Jan09 00:00:01.200 |
+| 2024-01-10 | 3,383,635 | 1,727,956 | Jan09 23:59:59.950 | Jan10 00:00:01.200 |
+| 2024-01-11 | 5,111,611 | 1,727,695 | Jan10 23:59:59.950 | Jan11 00:00:01.200 |
+
+Every last train anchor is 23:59:58.950, leaving its nominal label endpoint 50ms
+before the next UTC day. Each retained OOS day's last label also ends at
+23:59:59.950. Cached books contain observations just after the next midnight,
+but backward asof and these masks prevent crossing the train/OOS split.
+An earlier fold's OOS day becoming a later fold's train is valid expanding
+walk-forward behavior; it is not a separately untouched final holdout.
+
+All three primary models' 1s train counts, means, scales, coefficients and
+intercepts were independently recomputed on real prior-day rows (nine fits)
+and matched the archive within 1e-12, with observed differences zero. Excluded
+first-hour calibration, completed VPIN buckets and delayed prior-day trade tails
+are past information (`prepare.py:250-304`). No boundary/scaler fix is warranted.
+
+### Other Python reproduction findings
+
+**S2-013 — P3 / OPEN: trade/leader caches lack parser-source/output hash binding.**
+Locations: `research/prepare.py:70-78,128-134,261-263`.
+Signatures contain raw SHA and manually maintained `reader_version=1`. A parser
+edit without a version bump can reuse an old NPZ while quality records new source.
+Current frozen inputs match their recorded hashes; no current contamination was
+demonstrated. Bind caches to reader source/semantic version and cached-output
+hash; test invalidation after a reader edit.
+
+**S2-014 — P3 / OPEN: some protocol configuration is effectively a literal.**
+Locations: `research/prepare.py:206,253-255`; `research/evaluate.py:180-190`.
+Leader lookback uses literal 100 rather than `leader_return_window_ms`; divisor
+60 assumes one calibration hour. Frozen values are exactly 100ms/one hour, so
+current results are correct. A changed leader-window field is not checked by
+`validate_inputs` and could be recorded without changing the feature. Implement
+configuration consistently or reject unsupported values. Do not change these
+parameters within the already observed OOS study.
+
+Executed: 86 Python tests passed; all seven source hashes, four Parquet hashes
+and fourteen original artifact hashes matched; asof, boundary, training-fit and
+arithmetic probes passed. No full raw replay/CRC rerun, receipt-time capture,
+historical fee reconstruction or execution backtest was performed. Heuristic/
+manual inspection of 18 research/test/report/state text files found no redirecting
+instruction; this is not proof about arbitrary obfuscation or external content.
+C++ source/tests/latency were not changed or rerun for this Python audit.
 
 ## Order book recovery
 

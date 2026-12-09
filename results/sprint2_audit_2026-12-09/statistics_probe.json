@@ -1,0 +1,39 @@
+{
+  "pooled_rows_verified": 63,
+  "fold_rows_verified": 189,
+  "maximum_absolute_metric_differences": {
+    "pooled": 1.6542323066914832e-14,
+    "folds": 4.451994328746878e-14
+  },
+  "obi5_1s_original_bootstrap_reproduced": {
+    "300000": {
+      "blocks": 864,
+      "block_ms": 300000,
+      "bootstrap_draws": 2000,
+      "loss_improvement": 0.06239872973618642,
+      "loss_ci_low": 0.059132546590544004,
+      "loss_ci_high": 0.0660147552759163,
+      "r2_ci_low": 0.017267496380275017,
+      "r2_ci_high": 0.02685225619474181,
+      "p_value": 0.0004997501249375312
+    },
+    "900000": {
+      "blocks": 288,
+      "block_ms": 900000,
+      "bootstrap_draws": 2000,
+      "loss_improvement": 0.06239872973618642,
+      "loss_ci_low": 0.05722330579701789,
+      "loss_ci_high": 0.0674782860689437,
+      "r2_ci_low": 0.016309586072665094,
+      "r2_ci_high": 0.028608044458041642,
+      "p_value": 0.0004997501249375312
+    }
+  },
+  "obi5_10ms_pooled_zero_fraction": 0.9783069906920545,
+  "obi5_10ms_daily_zero_fraction": {
+    "2024-01-09": 0.999990739400955,
+    "2024-01-10": 0.9999878469127687,
+    "2024-01-11": 0.9349389222180742
+  },
+  "meaning": "Arithmetic reproduction, not a proof of statistical calibration or economic value."
+}

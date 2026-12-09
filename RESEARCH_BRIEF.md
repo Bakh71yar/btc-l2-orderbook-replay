@@ -60,6 +60,21 @@ value after controls/multiplicity. VPIN adds no confirmed value in this sample;
 its model's larger prediction IC is largely attributable to controls, not VPIN.
 The adjusted OBI p-value hits the 2000-draw bootstrap resolution floor.
 
+Independent audit (2026-12-09): all 6,839,997 OBI5/1s alignments matched a separate
+pandas backward-asof check; UTC purge and nine primary 1s train-only fits passed.
+Point metrics reproduce. However, consecutive mean paired-loss correlations are
+0.50-0.74 at 300s and 0.55-0.83 at 900s, leaving nominal uncertainty calibration
+unresolved. Agreement at both block scales is not independent regime validation.
+
+Economic scale: full/control RMSE is 1.689421/1.707788bp. The decrease is
+0.018368bp (1.07552%), approximately 0.85 reference ticks at median price
+46,435.95 USDT and 0.1-USDT tick. It is an error reduction, not profit. Full-model
+absolute predictions have median/p99 0.240293/0.374576bp. Current published Bybit
+base VIP0 fees are maker/taker 2/5.5bp per fill; illustrative cycle fees are
+4/7.5/11bp. Historical/account-specific fees, instrument filters, spread capture
+and conservative fill/latency accounting are not frozen or tested. References
+and reproduction: `results/sprint2_audit_2026-12-09/`; findings: `AUDIT_LOG.md`.
+
 ![OOS relative MSE improvement and block intervals](results/sprint2/oos_incremental_r2.png)
 
 Full evidence: [report](results/sprint2/report.md),
@@ -72,7 +87,8 @@ independently reconciled. This is arithmetic review, not external replication.
 
 Only three OOS days: the millions of overlapping anchors are not independent.
 Inference is conditional on these observed day paths; longer dependence/regime
-uncertainty remains. At 10 ms about 99.999% of recorded-price labels are zero, so
+uncertainty remains. Pooled OOS OBI10ms labels are 97.830699% zero (Jan11:
+93.493892%; Jan09/10: about 99.999%), so
 10/25/50ms cells are held-feed diagnostics and cannot demonstrate actionable
 subcadence alpha. Exchange publication/execution timestamps and declared delays
 exclude computational future features under that model; absent observer receipt
