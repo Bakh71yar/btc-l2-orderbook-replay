@@ -14,25 +14,38 @@ model choices. See [research reproduction](research/README.md),
 The recorded L2 feed is about 100 ms cadence; subcadence labels and unavailable
 observer receive times limit interpretation. Prediction evidence is not PnL.
 
-Sprint 3 adds a deterministic offline Python maker replay with integer principal,
+Sprint 3 adds deterministic offline Python maker replay with integer principal,
 OBI5 quote skew, delayed order lifecycle, a restrictive L2 FIFO proxy and five
-maker-fee scenarios. Three previously studied days were replayed at 5/10/15 ms
-per latency component. Retail 2 bp maker fees produce losses at every delay;
-zero-fee/rebate results are conditional on uncalibrated execution assumptions.
-See [execution contract](research/SPRINT3.md) and [PnL report](results/sprint3/report.md).
+maker-fee scenarios. Post-audit fixes enforce send-time freshness on all ACK paths,
+separate publication/matching/receive clocks and consistent terminal event ordering.
+130 Python tests passed, including repeated replay, partial execution and verifier
+negative controls. Existing three-day samples are strategy development, not new
+independent strategy validation.
+
+One-lot negative-fee results are hypothetical: 0.001 BTC is below the current
+published MM order-size criterion. A separately frozen 0.010 BTC experiment models
+partial fills and meets sizing only; account/historical fee entitlement is not
+verified. See [execution contract](research/SPRINT3.md),
+[corrected report](results/sprint3/report.md), [size experiment](results/sprint3_size10/report.md)
+and [preserved original results](results/sprint3_original_0a08a21/report.md).
 
 ```sh
 .venv/bin/python -m pytest tests_python -q
 .venv/bin/python -m research.backtest
+.venv/bin/python -m research.backtest --protocol research/sprint3_size10_protocol.json --output results/sprint3_size10
 MPLCONFIGDIR=data/cache/matplotlib .venv/bin/python -m research.backtest_report
+MPLCONFIGDIR=data/cache/matplotlib .venv/bin/python -m research.backtest_report --output results/sprint3_size10
 .venv/bin/python -m research.backtest_verify
+.venv/bin/python -m research.backtest_verify --output results/sprint3_size10
 ```
 
-The replay uses existing local archives/caches and frozen Sprint 2 coefficients;
-it does not download data. Preserve results/sprint3 before explicitly rerunning,
-because the replay/report commands replace their generated artifacts.
-The verification command reconciles saved ledgers against scenario totals and
-refreshes fingerprints; its recorded unit-test evidence is the archived tests.log.
+Replay uses existing local archives/caches and frozen Sprint 2 coefficients; it
+never downloads market data. It refuses to overwrite an existing daily/metadata
+output: choose a new output directory for another run. Report/verification refresh
+their derived summaries and fingerprints. Verification independently checks source
+mid lookups, attribution and equity/funding paths; archived tests.log supplies its
+test evidence. For a fresh directory, provide actual --tests-log/--replay-log paths
+as documented in research/SPRINT3.md.
 
 ## Build and test
 

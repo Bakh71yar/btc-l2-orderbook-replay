@@ -1,0 +1,150 @@
+{
+  "initial_order_lots": 10,
+  "scope": "Submitted quantity fixed by validated frozen protocol; partial executions need not equal initial quantity. Each order cumulative execution <= initial quantity; no double fills. Not proof of full program/account eligibility.",
+  "ledgers": [
+    {
+      "ledger": "fills_2024-01-09_baseline_10ms.csv.gz",
+      "maker_execution_rows": 2099,
+      "executed_order_ids": 1809,
+      "execution_rows_below_initial_order_size": 906,
+      "executed_orders_below_initial_order_size": 527,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-09_baseline_15ms.csv.gz",
+      "maker_execution_rows": 2136,
+      "executed_order_ids": 1809,
+      "execution_rows_below_initial_order_size": 941,
+      "executed_orders_below_initial_order_size": 547,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-09_baseline_5ms.csv.gz",
+      "maker_execution_rows": 2339,
+      "executed_order_ids": 1965,
+      "execution_rows_below_initial_order_size": 1049,
+      "executed_orders_below_initial_order_size": 562,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-09_obi5_skew_10ms.csv.gz",
+      "maker_execution_rows": 2157,
+      "executed_order_ids": 1697,
+      "execution_rows_below_initial_order_size": 1118,
+      "executed_orders_below_initial_order_size": 573,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-09_obi5_skew_15ms.csv.gz",
+      "maker_execution_rows": 2011,
+      "executed_order_ids": 1572,
+      "execution_rows_below_initial_order_size": 1048,
+      "executed_orders_below_initial_order_size": 538,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-09_obi5_skew_5ms.csv.gz",
+      "maker_execution_rows": 2233,
+      "executed_order_ids": 1802,
+      "execution_rows_below_initial_order_size": 1110,
+      "executed_orders_below_initial_order_size": 589,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-10_baseline_10ms.csv.gz",
+      "maker_execution_rows": 2432,
+      "executed_order_ids": 2137,
+      "execution_rows_below_initial_order_size": 732,
+      "executed_orders_below_initial_order_size": 344,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-10_baseline_15ms.csv.gz",
+      "maker_execution_rows": 2328,
+      "executed_order_ids": 2023,
+      "execution_rows_below_initial_order_size": 748,
+      "executed_orders_below_initial_order_size": 361,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-10_baseline_5ms.csv.gz",
+      "maker_execution_rows": 2559,
+      "executed_order_ids": 2220,
+      "execution_rows_below_initial_order_size": 820,
+      "executed_orders_below_initial_order_size": 378,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-10_obi5_skew_10ms.csv.gz",
+      "maker_execution_rows": 2227,
+      "executed_order_ids": 1904,
+      "execution_rows_below_initial_order_size": 738,
+      "executed_orders_below_initial_order_size": 337,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-10_obi5_skew_15ms.csv.gz",
+      "maker_execution_rows": 2070,
+      "executed_order_ids": 1764,
+      "execution_rows_below_initial_order_size": 693,
+      "executed_orders_below_initial_order_size": 307,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-10_obi5_skew_5ms.csv.gz",
+      "maker_execution_rows": 2399,
+      "executed_order_ids": 2051,
+      "execution_rows_below_initial_order_size": 794,
+      "executed_orders_below_initial_order_size": 350,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-11_baseline_10ms.csv.gz",
+      "maker_execution_rows": 1733,
+      "executed_order_ids": 1574,
+      "execution_rows_below_initial_order_size": 688,
+      "executed_orders_below_initial_order_size": 446,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-11_baseline_15ms.csv.gz",
+      "maker_execution_rows": 1705,
+      "executed_order_ids": 1547,
+      "execution_rows_below_initial_order_size": 678,
+      "executed_orders_below_initial_order_size": 444,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-11_baseline_5ms.csv.gz",
+      "maker_execution_rows": 1770,
+      "executed_order_ids": 1614,
+      "execution_rows_below_initial_order_size": 675,
+      "executed_orders_below_initial_order_size": 444,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-11_obi5_skew_10ms.csv.gz",
+      "maker_execution_rows": 1493,
+      "executed_order_ids": 1374,
+      "execution_rows_below_initial_order_size": 556,
+      "executed_orders_below_initial_order_size": 361,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-11_obi5_skew_15ms.csv.gz",
+      "maker_execution_rows": 1442,
+      "executed_order_ids": 1309,
+      "execution_rows_below_initial_order_size": 555,
+      "executed_orders_below_initial_order_size": 347,
+      "max_executed_lots_per_order": 10
+    },
+    {
+      "ledger": "fills_2024-01-11_obi5_skew_5ms.csv.gz",
+      "maker_execution_rows": 1584,
+      "executed_order_ids": 1453,
+      "execution_rows_below_initial_order_size": 595,
+      "executed_orders_below_initial_order_size": 384,
+      "max_executed_lots_per_order": 10
+    }
+  ]
+}

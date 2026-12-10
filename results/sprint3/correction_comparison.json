@@ -1,0 +1,34 @@
+{
+  "fills": {
+    "changed_daily_rows": 0,
+    "max_absolute_delta": 0.0
+  },
+  "gross_pnl_usdt": {
+    "changed_daily_rows": 0,
+    "max_absolute_delta": 0.0
+  },
+  "trading_fees_usdt": {
+    "changed_daily_rows": 0,
+    "max_absolute_delta": 0.0
+  },
+  "funding_stress_usdt": {
+    "changed_daily_rows": 0,
+    "max_absolute_delta": 0.0
+  },
+  "net_pnl_usdt": {
+    "changed_daily_rows": 0,
+    "max_absolute_delta": 0.0
+  },
+  "submitted": {
+    "changed_daily_rows": 15,
+    "max_absolute_delta": 2.0
+  },
+  "cancels": {
+    "changed_daily_rows": 25,
+    "max_absolute_delta": 2.0
+  },
+  "stale_decisions": {
+    "changed_daily_rows": 30,
+    "max_absolute_delta": 2.0
+  }
+}

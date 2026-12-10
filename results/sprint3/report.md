@@ -2,9 +2,9 @@
 
 ## Scope and locked assumptions
 
-Frozen protocol: research/sprint3_protocol.json; engine: research/backtest.py. Three previously studied OOS days 2024-01-09..11, six independent strategy/latency counterfactuals, five fee repricings: 90 daily / 30 aggregate scenarios. No data downloads or forecast refit. This is strategy development on an inspected sample, not a new independent strategy holdout.
+Corrected engine frozen at 18b58e6a4f0ec15308976cee869095fd92a69d41; protocol: research/sprint3_protocol.json. Fixes S3-006..011 were specified after the original results and before this rerun. Three previously studied OOS days 2024-01-09..11, six independent strategy/latency counterfactuals, five fee repricings: 90 daily / 30 aggregate scenarios. No data downloads or forecast refit. This is strategy development on an inspected sample, not a new independent strategy holdout.
 
-OBI5 exclusively skews passive reservation prices; baseline has the same inventory control but zero OBI contribution. Feed, entry, cancellation and response each use 5/10/15 ms separately. Fees do not change quote placement. One 0.001 BTC order/side, inventory cap 0.010 BTC; half-width 5 ticks and cap 5 tick OBI skew, refreshed every 200 ms. Full policy and tie-order/queue/terminal conventions: research/SPRINT3.md.
+OBI5 exclusively skews passive reservation prices; baseline has the same inventory control but zero OBI contribution. Feed, entry, cancellation and response each use 5/10/15 ms separately. Fees do not change quote placement. Order size 1 lots (0.001 BTC)/side, inventory cap 0.01 BTC; half-width 5 ticks and cap 5 tick OBI skew, refreshed every 200 ms. Full policy and tie-order/queue/terminal conventions: research/SPRINT3.md.
 
 ## Net PnL by fee and latency
 
@@ -26,6 +26,10 @@ OBI5 exclusively skews passive reservation prices; baseline has the same invento
 | 15 | 0 | -30.639539 | 15.924299 | 46.563838 |
 | 15 | 2 | -83.084999 | -27.623137 | 55.461862 |
 
+Negative maker rates are arithmetic what-ifs only; one-lot orders do not meet current published 10x-minimum MM size criterion; zero-maker account entitlement unverified
+
+Negative fee rows are hypothetical repricings. Meeting the current MM sizing criterion alone does not establish approval, 30-day share, January 2024 terms or account fee entitlement. A one-lot quote is below the current 10-lot sizing criterion. The separate 10-lot experiment supports partial fills, a 100-lot inventory limit and 20-lot headroom; it is not a tenfold scaling of one-lot PnL.
+
 Net above includes maker fees/rebates, fixed 5.5 bp terminal taker fee and 1 bp absolute-inventory funding stress at 08/16 UTC. Funding and account/fee eligibility are scenarios, not dated historical reconstructions. Fee-only net is separately stored. Negative fees are rebates. No fee tier was chosen because of this table.
 
 ![PnL sensitivity](fee_latency_pnl.png)
@@ -41,7 +45,7 @@ Identity verified for every scenario: Net=Spread-Adverse+Drift-TradingFees-Fundi
 
 ## Risk, determinism and remaining uncertainty
 
-aggregate_metrics.csv includes marked-minute maximum drawdown, turnover and descriptive annualized 24/7 minute-change Sharpe/Sortino. Daily positions start/end flat and terminal close walks the reconstructed book. These ratios from three days are not reliable risk-adjusted performance estimates. Capital reference 10,000 USDT, not optimized leverage.
+aggregate_metrics.csv includes marked-minute maximum drawdown, turnover and descriptive annualized 24/7 minute-change Sharpe/Sortino. Daily positions start/end flat and terminal close walks the reconstructed book. These ratios from three days are not reliable risk-adjusted performance estimates. Capital reference is fixed by the selected protocol, not optimized leverage.
 
 Independent 10 ms OBI shadow states match actual fills/equity/counters/cash exactly each day; a complete synthetic replay run twice produces byte-identical files. FIFO tests cover activation ties, partial queue depletion, cancellation races, stale acknowledgements, post-only rejects and attribution/cash identities.
 
@@ -57,3 +61,7 @@ Exchange request-rate limits, throttling and disconnect/recovery of private orde
 - equity_base_*.csv: fee-independent principal, notional and funding paths.
 - run_metadata.json: frozen engine/protocol/input fingerprints.
 - verification.json: post-run reconciliation, complete input/source/artifact fingerprints and test evidence.
+
+Freshness is rechecked on every submission/retry using separate publication, matching-state, receive and transport clocks (500 ms bounds). The absolute closing deadline gates ACK retries too. At terminal T, public trades, book messages and queued own messages at T drain before liquidation; terminal markouts use the same inclusive book convention.
+
+Original results are preserved in results/sprint3_original_0a08a21 with original source and SHA256 preservation manifest. Corrected one-lot runs are in results/sprint3; the separately frozen 10-lot sizing experiment is in results/sprint3_size10. No new data or forecasts were selected.

@@ -1,92 +1,145 @@
 # Sprint 3 deterministic execution baseline
 
-This Python offline replay adds modeled maker execution, not a production C++
-matching engine. All venue prices/quantities and cash principal are integers;
-floating point is confined to forecast-to-tick conversion, fees and reporting.
-No market data download or forecast refit is performed.
+The offline Python replay is separate from the C++20 hot path. Prices use 0.1
+USDT ticks, quantities 0.001 BTC lots and cash principal 0.0001 USDT units.
+Forecast conversion, fees and reports use floating point. No data downloads,
+forecast refits, live gateway or calibrated Avellaneda-Stoikov model are added.
 
-`sprint3_protocol.json` is fixed before the first PnL run. Three previously studied
-OOS days use their earlier-day OBI5 slopes. This is strategy development on an
-already inspected prediction sample, not new independent strategy validation.
-Fees do not alter the quoting policy: identical fills are repriced across five
-maker tariffs, with a fixed 5.5 bp emergency terminal-taker scenario.
+## Versioned experiments and evidence
 
-## Event and order model
+Original protocol/engine `a06100b`, outputs reported in `0a08a21`, were audited
+in `a95c9a0`. Before changing any generated result, all original files were moved
+byte-for-byte to `results/sprint3_original_0a08a21`, with a source snapshot and a
+SHA256 preservation manifest. They remain historical evidence, not corrected PnL.
 
-One raw Bybit native-depth book is streamed in matching-engine `cts` order;
-individual trades preserve exact decimal execution microseconds. Delayed local
-book observation occurs at publication `ts` plus assumed feed delay. Exchange
-trades precede own entry/cancel messages at timestamp ties. An entry cannot fill
-on its activation timestamp; cancellations in flight remain exposed to fills.
-Order acceptance, fills and cancels affect local state only after acknowledgement.
-Replacements wait for acknowledgement; old acknowledgements cannot clear new IDs.
+The S3-006..011 amendments and both experiments are frozen in `18b58e6` before
+the corrected PnL. These are post-audit strategy-development amendments on three
+already inspected prediction OOS days, not a new independent strategy holdout.
+Earlier-day OBI5 slopes/means remain frozen; no intercept or own-return alpha is
+traded. Fees do not affect decisions or fills.
 
-Each 5/10/15 ms value applies separately to feed observation, order entry, cancel
-arrival and response. These are assumed constant latencies, not observed live
-times and not an end-to-end roundtrip. Signal, decisions and pending messages never
-read future markouts. Future prices are used only for attribution after replay.
+- `sprint3_protocol.json`: corrected one-lot (0.001 BTC) experiment, inventory cap
+  10 lots, local buffer 2 lots, capital reference 10,000 USDT.
+- `sprint3_size10_protocol.json`: separate ten-lot (0.010 BTC) sizing experiment,
+  inventory cap 100 lots, buffer 20 lots, capital reference 100,000 USDT. Inventory
+  penalty is 0.1 tick/lot versus 1 tick/lot in the one-lot experiment, preserving
+  risk in units of order size. This is specified structurally, not fitted to PnL.
 
-One 0.001 BTC order per side; inventory limit 0.010 BTC and conservative local headroom.
-Every 200 ms, reservation price = observed mid + bounded OBI component - inventory
-penalty. Half-width 5 ticks; OBI skew capped 5 ticks; inventory penalty 1 tick/lot.
-Orders are clamped passive against the observed BBO and post-only checked again
-at venue arrival. Baseline uses the same inventory logic with zero OBI component.
-No taker entry is allowed. Emergency terminal liquidation is separately priced.
+The engine rejects unsupported tick/lot units before reading market data. Risk
+buffer and order size are enforced. Buffers must cover at least two full orders;
+unsupported cadence or an incompatible MM-sizing protocol is rejected as well.
 
-## Conservative FIFO proxy and limits
+## Local and venue event clocks
 
-At activation, place twice observed visible quantity ahead at the limit price.
-Only opposite-aggressor trade volume at that exact price advances the queue.
-Cancellations never improve position; no fills are inferred merely from a book
-deletion or a trade through another price. One-lot partial queue consumption is
-tracked across trades. Scenarios are independent counterfactuals, not multiple
-strategies competing for the same historical liquidity.
+Books advance by matching-engine `cts`; delayed local observations arrive at
+publication `ts` plus assumed feed delay. Trades preserve exact decimal execution
+microseconds. Feed, entry, cancellation and response each use 5/10/15 ms
+separately, not a total roundtrip budget. Strategy computation time is zero;
+decisions occur every 200 ms. These are assumed, not measured, delays.
 
-This deliberately restrictive rule can miss real fills. It is not a proven PnL
-lower bound: 100ms L2 batching hides actual queue at microsecond arrival, and lower
-fill probability does not guarantee more conservative economics. No market impact
-is modeled. Fill-conditioned live calibration remains required. Public model
-context: [risk-averse queues](https://hftbacktest.readthedocs.io/en/latest/order_fill.html),
-[distinct latency types](https://hftbacktest.readthedocs.io/en/latest/latency_models.html).
+A local observation retains publication, matching and modeled receive clocks.
+Every send, including filled/cancelled/rejected ACK retries, independently checks:
 
-Stale observations close the quote gate and send delayed cancels; existing orders
-can still fill during cancellation latency. Invalid sequences abort a run, not
-silently select a profitable subperiod. A stale terminal book aborts liquidation.
-Stop quoting 1 s before UTC end; cancel and flatten 100 ms before end by walking actual
-reconstructed depth. Small-order hypothetical fills do not alter historical data.
+- publication age: now minus ts, between 0 and 500 ms;
+- matching-state age: now minus cts, between 0 and 500 ms;
+- receive age: now minus modeled receive time, between 0 and 500 ms;
+- transport delay: modeled receive time minus ts, between 0 and 500 ms;
+- absolute closing deadline/latch and inventory headroom.
 
-## Reconciled attribution
+ACKs cannot reuse expired intent until the next timer. A newly published but old
+matching state fails the separate matching-age gate. Stale timer observations
+request delayed cancellations; existing orders can fill in flight. All sequence
+or source-integrity failures abort a whole day, not select profitable intervals.
+No future markout is available to strategy or execution.
 
-For signed fill quantity dq, fill price p, recorded mid m at fill, and m_h at
-min(fill+1s, terminal): spread=dq*(m-p), adverse cost=-dq*(m_h-m),
-inventory drift=dq*(m_terminal-m_h). The sum spread-adverse+drift equals marked
-wealth per fill. Daily positions start/end flat, so aggregate gross equals cash.
-Markout intervals are per-fill vintages; overlap across distinct fills is exposure
-superposition, not subtracting the same move twice. Terms can offset and depend
-on this convention; a positive spread term alone is not net profit.
+Ties process public trades, book messages, decisions, then queued own messages.
+An order cannot fill on its activation timestamp; a simultaneous trade can beat a
+cancel. At terminal T, all public events and queued own messages at T drain in the
+same order before liquidation. Terminal book/markout selection is inclusive at T;
+maker fills use the pre-book mid for an equal-time public-trade/book tie.
 
-Report trading fees/rebates and a separate 1 bp/8h absolute-inventory funding stress
-at 08/16 UTC. Funding is not reconstructed historically or asserted a worst-case
-bound. Both fee-only net and net after this stress are saved. Exact cash identity
-is checked for every day/strategy/delay/fee scenario.
+## Quotes, queue and partial execution
 
-Equity is sampled each minute plus terminal close; fee scenarios reprice the same
-principal path. Drawdown/turnover and annualized 24/7 minute-change Sharpe/Sortino
-are descriptive; three days cannot establish stable risk-adjusted performance.
-An independent duplicate 10 ms OBI state must reproduce actual fills/equity/counters;
-toy complete replay also verifies byte-identical output on repeated execution.
+Reservation price = observed mid + capped OBI component - local-inventory penalty.
+OBI shift = clip(mid_ticks * prior_day_slope * (OBI5-train_mean)/10000, -5, 5).
+Half-width five ticks; floor/ceil and observed-BBO clamping produce passive intent.
+The baseline uses zero OBI contribution with identical inventory control. A
+post-only check runs again against the reconstructed venue book on arrival.
 
-Run offline: `.venv/bin/python -m research.backtest`.
-Results go to `results/sprint3/`; raw archives/cache remain ignored by Git.
+There is one outstanding order per side. Initial FIFO ahead is twice displayed
+arrival depth. Only opposite-aggressor trades at exactly the limit price consume
+queue ahead, then own remaining quantity. Cancellations/deletions never advance
+queue; trade-through fills and activation-time fills are excluded. Remaining
+quantity persists across partial fills, while each fill ACK updates local
+inventory by its actual lots. A partially filled order is not replaced until
+completion/cancel acknowledgement. Old ACKs cannot clear a newer order ID.
+Client acceptance status does not inspect unacknowledged venue fill state.
 
-Summarize with `MPLCONFIGDIR=data/cache/matplotlib .venv/bin/python -m research.backtest_report`.
-Independently reconcile saved integer fills, inventory, cash, fees, turnover and
-attribution with `.venv/bin/python -m research.backtest_verify`. This also records
-post-run fingerprints and the existing archived tests.log; it does not rerun tests.
-Generated outputs are replaced on an explicit rerun, so preserve prior evidence first.
+Daily positions start flat. Stop quoting one second before UTC end; delayed
+cancels precede liquidation 100 ms before end. Liquidation walks reconstructed
+depth and charges fixed 5.5 bp taker fees. An active terminal order, missing depth
+or matching-stale terminal book aborts the run.
 
-Request-rate limits, throttling, impact and private-stream disconnect/recovery are
-not simulated. Rejected orders retry the latest intent after response delay;
-submission/rejection/cancellation counters expose that assumption. Computation
-time is zero apart from the declared feed/order latencies and decision cadence.
-Minute marks can miss intraminute drawdowns and end 100 ms before UTC midnight.
+This restrictive MBP FIFO is not actual individual queue position or a proven PnL
+lower bound. Approximately 100 ms L2 batching hides depth at microsecond arrival.
+The hypothetical orders do not alter historical trades/book. No market impact,
+exchange request throttling or private-stream disconnect/recovery is modeled;
+rejections can retry after response delay. Counters expose that assumption.
+
+## Fees and sizing applicability
+
+Five per-fill maker fees (2, 0, -0.2, -0.35, -0.5 bp) reprice identical execution
+ledgers. Current published MM criteria require initial orders ten times the
+instrument minimum. Current BTCUSDT minimum is 0.001 BTC, giving 0.010 BTC for
+that criterion. One-lot negative-fee results are explicitly hypothetical and
+fail this sizing criterion. The separate ten-lot experiment satisfies sizing
+only: program approval, 30-day share and account terms remain unverified. A
+partial execution can be smaller than the initial order without redefining its
+submitted size. No automatic per-fill rebate rejection rule is invented.
+
+`research/sprint3_fee_applicability.json` records sources checked 2026-12-10.
+These references do not certify January 2024 filters or fees. Zero-maker Pro
+entitlement is a separate, unverified account assumption. Funding stress charges
+1 bp on absolute inventory notional at 08/16 UTC; it is not historical funding
+or a proven worst-case bound. Both fee-only net and net after stress are retained.
+
+## Independent accounting verification
+
+For signed fill q, price p, recorded fill mid m and 1 s markout m_h (clipped to
+terminal): spread=q*(m-p), adverse cost=-q*(m_h-m), drift=q*(terminal_mid-m_h).
+Then gross=spread-adverse+drift; net=gross-trading_fees-funding_stress. Per-fill
+exposure vintages superpose linearly. This is a declared allocation convention,
+not a unique causal estimate of adverse selection or local inventory drift.
+
+`backtest_checks.py` never imports execution/attribution functions. It independently
+looks up fill and markout mids, recomputes every component, reconstructs the full
+saved cash/position/notional/funding paths from signed fills and checks risk metrics.
+Negative controls corrupt markouts with offsetting adverse/drift, and intermediate
+paths while leaving terminal totals unchanged; the verifier must reject them.
+Duplicate real 10 ms OBI states and repeated complete synthetic runs test
+same-input determinism, including partial fills and gzip output bytes.
+
+Minute equity supports descriptive drawdown and annualized minute-change
+Sharpe/Sortino only. Three inspected days, irregular final sampling and omitted
+intraminute moves prevent stable risk-adjusted/independent profitability claims.
+Source-cache fingerprints do not independently authenticate upstream data; the
+existing broader S3-005 cache-contract limit remains documented.
+
+## Reproduction
+
+```sh
+.venv/bin/python -m pytest tests_python -q
+.venv/bin/python -m research.backtest
+.venv/bin/python -m research.backtest --protocol research/sprint3_size10_protocol.json --output results/sprint3_size10
+MPLCONFIGDIR=data/cache/matplotlib .venv/bin/python -m research.backtest_report
+MPLCONFIGDIR=data/cache/matplotlib .venv/bin/python -m research.backtest_report --output results/sprint3_size10
+.venv/bin/python -m research.backtest_verify --tests-log /path/to/actual-tests.log --replay-log /path/to/actual-replay.log
+.venv/bin/python -m research.backtest_verify --output results/sprint3_size10 --tests-log /path/to/actual-tests.log --replay-log /path/to/actual-size10-replay.log
+```
+
+Replay refuses an existing daily/metadata output; choose new output directories
+for new executions. Report/verification refresh their summaries on explicit runs.
+Raw archives and caches remain ignored by Git. Public model context:
+[queue/replay limits](https://hftbacktest.readthedocs.io/en/latest/order_fill.html),
+[latency types](https://hftbacktest.readthedocs.io/en/latest/latency_models.html),
+[ts/cts semantics](https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook).

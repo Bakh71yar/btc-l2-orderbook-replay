@@ -1,0 +1,24 @@
+{
+  "input_sha256": {
+    "research/sprint3_size10_protocol.json": "1f1acc1b54cd50bfb450a3f67c67ec8770448b95eb97159328c641c3279d80b7",
+    "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/research/backtest.py": "b86fc5304e71d30234de28b0227f03e4c2096c25a491a89fe649b519d3ad2c60",
+    "research/orderbook.py": "851aea61817b95a80ef63ae3225d19e85be5c4d6c4af35c9d04fb9bc96106a85",
+    "research/prepare.py": "a3e44a13de8bc8934043082dedd08c22db9155050d394883fcf08e592a9e8648",
+    "tests_python/test_backtest.py": "cc098ebfe29187376daa8f49465bfcada41d8f2271a0d158606e80133bb327b3",
+    "data/manifest.json": "5adcc4684327afe9dbf7b7ed58b21c8b1f1a8236235ab288d52de9c2217650c3",
+    "results/sprint2/coefficients.csv": "e05e836c4fa48e1869939563258f55e3a0c6b147519a41c667ce5e396f7912d6"
+  },
+  "protocol_path": "research/sprint3_size10_protocol.json",
+  "freeze_commit": "18b58e6a4f0ec15308976cee869095fd92a69d41",
+  "deterministic": true,
+  "prediction_refit": false,
+  "downloaded_data": false,
+  "limitations": [
+    "Published100ms book is not actual queue at microsecond order arrival",
+    "L2 FIFO proxy and small-order no-impact assumption",
+    "Historical filters, fee entitlement, and funding not established",
+    "Only3 OOS days and already inspected prediction sample; not new independent strategy validation",
+    "No live receipt timestamps; assumed latency cannot establish physical causality",
+    "10-lot orders satisfy sizing only, not verified account/program eligibility; no-impact assumption more uncertain at larger size"
+  ]
+}

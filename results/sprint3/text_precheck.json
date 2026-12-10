@@ -14,7 +14,7 @@
       ]
     },
     {
-      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/ARCHITECTURE.md",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/AUDIT_LOG.md",
       "status": "scanned",
       "channels_checked": [
         "UTF-8 text paragraphs"
@@ -27,7 +27,7 @@
       ]
     },
     {
-      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/AUDIT_LOG.md",
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/ARCHITECTURE.md",
       "status": "scanned",
       "channels_checked": [
         "UTF-8 text paragraphs"
@@ -90,7 +90,20 @@
         "No matches is not proof of absence. Obfuscated or novel wording may be missed.",
         "Plain text has no reliable evidence of hidden formatting; binary files are unsupported."
       ]
+    },
+    {
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/results/sprint3_size10/report.md",
+      "status": "scanned",
+      "channels_checked": [
+        "UTF-8 text paragraphs"
+      ],
+      "candidates": [],
+      "limitations": [
+        "Candidate matching is heuristic; review context before calling anything an injection.",
+        "No matches is not proof of absence. Obfuscated or novel wording may be missed.",
+        "Plain text has no reliable evidence of hidden formatting; binary files are unsupported."
+      ]
     }
   ],
-  "manual_review": "No task-redirecting instructions observed in reviewed source/docs and external page text; heuristic text-layer check only"
+  "manual_review": "Code source and external page text manually reviewed; no task-redirecting instructions observed. Heuristic text-layer only, no binary or arbitrary obfuscation guarantee."
 }

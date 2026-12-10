@@ -2,7 +2,102 @@
 
 Updated: 2026-12-10 (Europe/Berlin). Engineering baseline audit: `66d0baa`.
 
-## Independent Sprint 3 audit status
+## Sprint 3 post-audit corrections and repeated replay
+
+Engine, regression tests and both amended protocols were frozen in `18b58e6`
+before corrected PnL. Original output/source bytes are preserved separately in
+[original archive](results/sprint3_original_0a08a21/report.md), with 61 file hashes
+in preservation.json. Original audit evidence in results/sprint3_audit_2026-12-10
+is unchanged. No market archives downloaded, forecast refits or parameter selection
+from corrected PnL. Both experiments still use inspected Jan09..11 research days,
+not a new independent strategy holdout.
+
+S3-006..010 are corrected: every ACK retry rechecks all send gates; matching,
+publication, receive and transport clocks have independent 500 ms bounds;
+terminal public/own events drain before inclusive liquidation; fixed-point units
+are validated and configured buffer used; verifier independently recomputes
+source mids, each attribution component and intermediate equity/funding paths.
+S3-011 sizing mismatch is addressed by a separate ten-lot partial-fill experiment
+and explicit hypothetical labeling of one-lot rebates. Current MM sizing is not
+proof of approval, 30-day share, account fees or January 2024 filters/terms.
+Those broader commercial/historical eligibility gates remain OPEN.
+
+**130 Python tests passed** (33 more than the audited 97). Regressions cover all
+three ACK retry types after age expiry/closing, future/source/transport clocks,
+exact terminal book/trade/own-message ties, unsupported units, nondefault buffer,
+ten-lot partial fills/cancel races, client/venue separation and offsetting-component
+or intermediate-path corruption. Complete one- and ten-lot synthetic replays repeat
+byte-for-byte. Default collection is restricted to tests_python, excluding archived
+source snapshots; 130 tests collected. No C++ source changed or build/latency rerun.
+
+### Corrected one-lot experiment
+
+Three-day raw replay completed: 90 daily/30 aggregate scenarios, 18 ledgers and
+32,620 executions. Independent source-mid/component/path verification passed.
+All 90 daily fills-count/gross/fees/funding/net totals equal the original values
+(maximum net difference 0 USDT). Submission/cancel/stale-decision counters change
+in 15/25/30 scenario rows respectively (maximum absolute difference 2 each).
+These fee-repriced rows are not independent events. The fixes did not change
+observed monetary PnL; boundary regressions still demonstrate the original defects.
+Detailed comparison: results/sprint3/original_vs_corrected.csv.
+
+Corrected OBI5 net USDT (maker fees, fixed 5.5 bp terminal taker fee and declared
+1 bp absolute-position funding stress included):
+
+| Latency per component | Maker 2 bp | Maker 0 bp | Hypothetical rebate -0.5 bp |
+| ---: | ---: | ---: | ---: |
+| 5 ms | -42.481702 | 6.346130 | 18.553088 |
+| 10 ms | -32.743332 | 13.285542 | 24.792761 |
+| 15 ms | -27.623137 | 15.924299 | 26.811158 |
+
+One-lot orders (0.001 BTC) fail the current published MM ten-times-minimum sizing
+criterion; negative maker-fee rows are arithmetic what-ifs, never a program-compliant
+execution claim. Zero-maker Pro account entitlement remains separately unverified.
+The existing 10 ms OBI attribution remains (USDT):
+`6.280100 - 19.981050 + 27.411950 - 46.384944 - 0.069388 = -32.743332`.
+Inventory peaked at 8 lots, below the cap of 10.
+
+### Separate ten-lot sizing experiment
+
+Initial maker order size 10 lots = 0.010 BTC; partial executions can be smaller.
+Inventory cap 100 lots, buffer 20, penalty 0.1 tick/lot and capital reference
+100,000 USDT preserve the original order-unit risk settings. These settings were
+specified structurally before PnL, not optimized. This satisfies the published
+current sizing criterion only, not the complete MM program or historical terms.
+
+| Latency per component | Maker 2 bp | Maker 0 bp | Conditional rebate -0.5 bp |
+| ---: | ---: | ---: | ---: |
+| 5 ms | -201.650204 | 200.559115 | 301.111444 |
+| 10 ms | -174.603099 | 200.482023 | 294.253303 |
+| 15 ms | -168.071379 | 181.667948 | 269.102779 |
+
+The complete ten-lot replay has 90 daily/30 aggregate scenarios, 18 ledgers and
+36,735 executions. Peak inventory is 80 lots (0.080 BTC), below the 100-lot cap.
+At fixed 10 ms, OBI5 has 5,877 maker execution rows / 40,457 executed
+maker lots and turnover 1,881,020.5908 USDT. Maker 2 bp attribution (USDT):
+`51.485000 - 182.699700 + 335.615700 - 378.162362 - 0.841737 = -174.603099`.
+Minute-marked drawdown is 226.664793 USDT; descriptive annualized
+Sharpe/Sortino are -13.730301/-21.929411.
+Independent lookup/component/path/risk checks pass; maximum net-PnL residual is
+2.85e-14 USDT, maximum turnover residual 1.17e-10 USDT. Full and partial execution
+quantities also respect initial order size for every order ID. Results are not a
+tenfold scaling of the one-lot policy and are not an attainable-rebate claim.
+
+All rows retain the L2 FIFO/no-impact/constant-latency limitations. Increased size
+makes the no-impact assumption more uncertain. Funding is a scenario, not dated
+historical funding or a worst-case bound. Three days and minute-marked risk are
+not stable Sharpe/Sortino or intraminute drawdown evidence. S3-001..005 calibration,
+production mechanics, independent holdout and runtime-cache evidence limits remain
+open; Sprint 4 synchronized receipt/decision/send/ack capture is still required.
+
+Evidence: [corrected report](results/sprint3/report.md),
+[ten-lot report](results/sprint3_size10/report.md),
+[corrected verification](results/sprint3/verification.json),
+[ten-lot verification](results/sprint3_size10/verification.json),
+[execution contract](research/SPRINT3.md). Earlier sections below are historical
+and superseded on Sprint 3 implementation/status by this amendment.
+
+## Historical independent Sprint 3 audit status
 
 Review of `0a08a21`: six new OPEN findings, one P1 / three P2 / two P3
 (`AUDIT_LOG.md`, S3-006..011). ACK-triggered retries can reuse expired observations;
@@ -21,7 +116,7 @@ program. Historical/account-specific exceptions are unverified.
 defect; minute marks/funding also reconcile. The frozen engine remains unchanged;
 no full replay or corrected PnL is claimed. Evidence: `results/sprint3_audit_2026-12-10/`.
 
-## Sprint 3 complete: conditional deterministic execution baseline
+## Original Sprint 3 execution baseline (superseded by corrections above)
 
 Protocol and Python replay engine were committed as `a06100b` before the first
 real PnL run. Existing Bybit BTCUSDT L2/trades for 2024-01-09..11 were replayed
@@ -79,8 +174,8 @@ Independent saved-ledger reconciliation checked 18 execution ledgers containing
 residual is 1.4552e-11 USDT and global peak inventory 8 lots. The frozen engine
 still matches `a06100b` byte-for-byte; source, cache and output hashes are retained.
 
-Evidence: [report](results/sprint3/report.md), [aggregate metrics](results/sprint3/aggregate_metrics.csv),
-[daily metrics](results/sprint3/daily_metrics.csv), [verification](results/sprint3/verification.json),
+Evidence: [report](results/sprint3_original_0a08a21/report.md), [aggregate metrics](results/sprint3_original_0a08a21/aggregate_metrics.csv),
+[daily metrics](results/sprint3_original_0a08a21/daily_metrics.csv), [verification](results/sprint3_original_0a08a21/verification.json),
 [protocol](research/sprint3_protocol.json) and [execution contract](research/SPRINT3.md).
 Per-fill attribution and minute equity paths are archived in results/sprint3.
 

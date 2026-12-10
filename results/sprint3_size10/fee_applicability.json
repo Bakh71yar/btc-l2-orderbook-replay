@@ -1,0 +1,15 @@
+{
+  "checked_date": "2026-12-10",
+  "market": "Bybit linear BTCUSDT",
+  "instrument_source": "https://api.bybit.com/v5/market/instruments-info?category=linear&symbol=BTCUSDT",
+  "program_source": "https://www.bybit.com/en/help-center/article/Introduction-to-the-Market-Maker-Incentive-Program",
+  "current_min_order_qty_btc": "0.001",
+  "current_qty_step_btc": "0.001",
+  "current_tick_size_usdt": "0.10",
+  "published_mm_size_multiple": 10,
+  "derived_sizing_threshold_btc": "0.010",
+  "one_lot_experiment": "Below the published MM sizing criterion. Negative fees are hypothetical arithmetic sensitivities, with no claimed program applicability.",
+  "ten_lot_experiment": "Initial maker quote size meets this sizing criterion only. Partial fills may be smaller than initial order size. No historical or account fee entitlement is certified.",
+  "other_requirements": "Approval and 30-day weighted maker share are separate program criteria and are not established by this study. The public sizing text describes notification of noncompliance, not an automatic per-fill rebate rejection rule.",
+  "historical_scope": "Current references do not establish January 2024 instrument filters, fees, account terms or exceptions. Zero-maker Pro entitlement is distinct and unverified."
+}

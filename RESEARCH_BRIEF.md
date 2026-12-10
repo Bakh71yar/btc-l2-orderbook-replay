@@ -14,7 +14,7 @@ reservation-price skew on the same inspected historical periods.
 
 Historical C++ release/ASan/fatal-UBSan/TSan: 61 cases / 1,279,873 assertions passed.
 C++ source and archived latency were unchanged in Sprints 2/3. Current Python
-suite: 97 tests passed. No benchmark or test proves exhaustive correctness.
+suite: 130 tests passed. No benchmark or test proves exhaustive correctness.
 
 Independent execution audit (2026-12-10): all 18 ledgers / 32,620 fills and current
 accounting reconcile, but six findings remain open. ACK retries can bypass
@@ -48,9 +48,10 @@ numbers do not establish three-day/regime certainty: a correlated-null diagnosti
 has 91.6% coverage at nominal 95%. Lead-lag and VPIN incremental value remain
 unconfirmed. MSE improvement is not an executable return or fee budget.
 
-## Frozen execution baseline
+## Corrected execution baseline
 
-Protocol/engine `a06100b` was committed before the first real PnL. Three inspected
+Original protocol/engine `a06100b` preceded first PnL; corrected engine and both
+protocols were frozen in `18b58e6` after audit and before corrected PnL. Three inspected
 OOS days use frozen earlier-day OBI coefficients without refitting. This is strategy
 development, not a new independent strategy holdout. Only the centered OBI
 component skews quotes; neither intercept nor own-return alpha is traded.
@@ -74,9 +75,11 @@ bound. Historical account entitlement/filters, impact, request throttling and
 private-stream recovery remain unverified. A 100 ms L2 archive cannot establish
 true arrival queue position at 5-15 ms; restrictive fills are not a PnL lower bound.
 
-## Three-day modeled results
+## Corrected one-lot modeled results
 
-Net OBI5 USDT after trading fees and the declared funding stress:
+Net one-lot OBI5 USDT after trading fees and the declared funding stress.
+Negative tariffs are hypothetical: 0.001 BTC initial quotes fail the current
+published MM ten-times-minimum sizing criterion; eligibility is not implied.
 
 | Latency per component | Maker 2 bp | Maker 0 bp | Rebate -0.5 bp |
 | ---: | ---: | ---: | ---: |
@@ -106,6 +109,40 @@ byte-identical. Three-day annualized minute ratios are descriptive only.
 [Execution report](results/sprint3/report.md), [metrics](results/sprint3/aggregate_metrics.csv),
 [verification](results/sprint3/verification.json), [protocol](research/sprint3_protocol.json),
 [prediction report](results/sprint2/report.md), [audit](AUDIT_LOG.md).
+
+## Audit corrections and separate sizing experiment
+
+S3-006..010 are corrected: ACK send-time expiry/closing gates, distinct publication/
+matching/receive/transport bounds, inclusive terminal events, enforced units/buffer
+and independently recomputed attribution/equity/funding. Negative controls leave
+net unchanged while corrupting markouts/components or intermediate paths and are
+rejected. All one-lot monetary results reproduce exactly; counters change.
+Original results/source remain in results/sprint3_original_0a08a21, with hashes.
+
+S3-011: a separately frozen ten-lot (0.010 BTC) experiment models partial execution,
+100-lot cap, 20-lot buffer and inventory penalty 0.1 tick/lot, preserving order-unit
+risk; reference capital 100,000 USDT. It meets current sizing only, not complete
+program eligibility, 30-day share, account fees or January 2024 instrument terms.
+
+| Latency per component | Maker 2 bp | Maker 0 bp | Conditional rebate -0.5 bp |
+| ---: | ---: | ---: | ---: |
+| 5 ms | -201.650204 | 200.559115 | 301.111444 |
+| 10 ms | -174.603099 | 200.482023 | 294.253303 |
+| 15 ms | -168.071379 | 181.667948 | 269.102779 |
+
+
+At fixed 10 ms/2 bp, ten-lot OBI5 net is -174.603099 USDT versus baseline
+-659.903473 USDT; zero-maker OBI5 net is +200.482023 USDT. Across all size10
+configurations, 36,735 executions include 14,444 partial execution rows; peak
+inventory is 0.080 BTC vs cap 0.100 BTC. PnL is not ten times the one-lot result.
+All 180 daily/60 aggregate scenarios across both experiments survive. All source
+mid/component/path/risk checks and 130 tests pass. No independent new holdout or
+live queue/latency/fee calibration is supplied by this amendment.
+
+[Sizing report](results/sprint3_size10/report.md),
+[sizing verification](results/sprint3_size10/verification.json),
+[correction comparison](results/sprint3/original_vs_corrected.csv),
+[fee applicability](research/sprint3_fee_applicability.json).
 
 ## Next evidence gate and expert questions
 

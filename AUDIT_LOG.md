@@ -3,7 +3,63 @@
 Updated: 2026-12-10 (Europe/Berlin). Initial skeptical review of `473592f`;
 P1 resolution follows audit commit `66d0baa`.
 
-## Current audit verdict
+## Sprint 3 correction verification — 2026-12-10
+
+Code, regression tests and both corrected protocols were frozen in `18b58e6`
+before repeated PnL. Original output/source bytes are preserved under
+results/sprint3_original_0a08a21 (61 preservation hashes); original audit artifacts
+are unchanged. Both complete Jan09..11 raw replays exited successfully without
+market-data downloads, forecast refits or selection using corrected PnL.
+
+| Finding | Current disposition | Correction and executed evidence |
+| --- | --- | --- |
+| S3-006 / P2 | CLOSED implementation defect | A common send gate checks fresh publication, matching/receive/transport clocks, absolute stop time, closing latch and configured inventory headroom. All filled/cancelled/rejected ACK retries use it. Nine regressions cover expiry and both closing mechanisms; exact 500 ms and future-clock boundaries are checked. |
+| S3-007 / P2 | CLOSED implementation defect | Public trades/books and queued own events at T drain before liquidation, following normal tie priorities. Complete replay regression includes a terminal bid jump 100 -> 200 ticks, same-time public trade and own cancel; liquidation and terminal markouts use the inclusive new book. |
+| S3-008 / P2 | CLOSED temporal-contract defect | FeedObservation retains ts/cts/receive, and four distinct 500 ms bounds apply on every send. Raw-backed 3939 ms publication-lag regression and all six audited Jan09 clock cases are rejected; later publication cannot make matching-stale state tradable. Archive batching/physical receipt uncertainty remains S2-004. |
+| S3-009 / P3 | CLOSED configuration defect | Unsupported tick/lot scales fail before source I/O. Configured risk buffer is used and must cover two full orders; unsupported sizing/cadence is rejected. Mismatched-unit, nondefault buffer and MM sizing regressions pass. |
+| S3-010 / P3 | CLOSED verifier defect | Independent checker imports no execution/attribution functions. It rebuilds source fill/markout mids, each component, cash/inventory/notional/funding paths and daily/aggregate risk. Negative controls with offsetting adverse/drift or corrupted intermediate paths leave terminal totals unchanged but are rejected. Both full real experiments pass. |
+| S3-011 / P1 | SIZING MISMATCH ADDRESSED; account eligibility remains unverified | One-lot rebates explicitly labeled hypothetical and inapplicable to the published sizing criterion. Separate prespecified 10-lot experiment supports partial execution, 100-lot cap/20-lot buffer and normalized inventory penalty. Initial 0.010 BTC size meets the current sizing criterion only, not approval/30-day share/account/historical terms. No program-compliant or attainable-rebate claim is made. |
+
+130 Python tests passed (audited baseline 97, 33 additional cases), including
+byte-identical complete one-/ten-lot synthetic replays. Default collection also
+finds 130 tests and excludes preserved source snapshots. Client acceptance status
+no longer reads unacknowledged venue fill state; a dedicated regression covers
+that separation under the supported constant ordered response delays.
+
+Corrected one-lot results: 90 daily/30 aggregate scenarios, 18 ledgers / 32,620
+executions. Every original daily fill count/gross/fees/funding/net value is
+reproduced exactly (net delta 0 USDT). Submission/cancel/stale-decision counters
+change in 15/25/30 fee-repriced rows (maximum delta 2), not independent events.
+This observed lack of monetary effect does not invalidate boundary counterexamples.
+See results/sprint3/original_vs_corrected.csv and correction_comparison.json.
+
+Separate ten-lot sizing results: 90 daily/30 aggregate scenarios, 18 ledgers /
+36,735 executions, including 14,444 execution rows below initial ten-lot size.
+Each order-ID cumulative quantity is <= submitted quantity; peak inventory is
+80 lots, below the cap of 100. At 10 ms OBI5 net is -174.603099 USDT with maker
+2 bp and +200.482023 USDT with maker 0 bp, including declared funding stress.
+The sizing experiment is not a tenfold scaling of the one-lot economics.
+
+Independent per-fill source/attribution and full saved-path checks pass on both
+runs. Maximum net-PnL residual is <=2.85e-14 USDT; maximum turnover residual is
+1.17e-10 USDT; fill/markout-mid and principal-path residuals are zero. All daily
+positions end flat; 10 ms duplicate states match fills/equity/cash/counters each
+day. Plots rendered and inspected. No C++ source/build/latency change or live
+account/order action occurred.
+
+Evidence: [corrected report](results/sprint3/report.md),
+[ten-lot report](results/sprint3_size10/report.md),
+[corrected verification](results/sprint3/verification.json),
+[ten-lot verification](results/sprint3_size10/verification.json),
+[execution contract](research/SPRINT3.md),
+[current sizing references](research/sprint3_fee_applicability.json).
+Existing S3-001..005, S2-004/006/010 and engineering evidence limits are not closed
+by these corrections. Fee eligibility remains a blocker for an actual rebate
+claim; current sizing references do not establish January 2024 contract terms.
+The original findings below retain audit-time observations and are superseded on
+correction status by this section.
+
+## Engineering audit verdict
 
 All three P1/HIGH findings A-001..003 are addressed for the supported normalized
 feed -> RecoveringBook -> guarded quote path. No P0/CRITICAL was demonstrated.
@@ -25,13 +81,13 @@ Priority: **P0** = demonstrated critical corruption/race in supported use;
 **P3** = evidence or tooling hardening. Initial observations below are retained;
 each fixed finding has an explicit resolution/status rather than removing history.
 
-## Independent Sprint 3 execution audit — 2026-12-10
+## Historical independent Sprint 3 execution audit — 2026-12-10
 
 Audited commit: `0a08a21`; replay engine still matches frozen `a06100b`.
 Scope: `research/backtest.py`, `backtest_report.py`, `backtest_verify.py`, execution
 tests, protocol/contract, 18 execution ledgers, equity paths and scenario records.
 [Audit evidence](results/sprint3_audit_2026-12-10/README.md) is separate from the
-unchanged original run. Six new OPEN findings: **one P1, three P2, two P3**.
+unchanged original run. At that audit, six new OPEN findings: **one P1, three P2, two P3**.
 P1 denotes a blocker for applying the claimed economic scenario; P2 denotes
 execution-contract correctness or temporal-validity risk; P3 is validation or
 configuration hardening. Existing S3-001..005 limitations remain open as recorded
@@ -57,7 +113,7 @@ also distinguishes guessed MBP queue position from actual execution evidence.
 
 ### Latency, freshness and event ordering
 
-**S3-006 — P2 / OPEN: ACK-triggered retries bypass the current freshness check.**
+**S3-006 — P2 / RESOLVED in 18b58e6 (original observation): ACK-triggered retries bypass the current freshness check.**
 Locations: `research/backtest.py:57-68,70-89,110-115`.
 Freshness is checked only by the 200ms timer. Filled/cancelled/rejected ACKs call
 `submit()` directly; it does not recheck current age or an explicit closing flag.
@@ -72,7 +128,7 @@ paths after expiry. If intent deliberately stays valid until the next timer,
 define that weaker contract explicitly instead of a strict 500ms quote gate.
 Effect on saved real PnL has not been measured; no corrected PnL is claimed.
 
-**S3-007 — P2 / OPEN: terminal liquidation preempts equal-time public events.**
+**S3-007 — P2 / RESOLVED in 18b58e6 (original observation): terminal liquidation preempts equal-time public events.**
 Locations: `research/backtest.py:195-208`.
 The terminal branch runs before normal public-trade/book/own-message tie logic.
 A complete 6s synthetic replay has a long lot and a snapshot exactly at terminal
@@ -87,7 +143,7 @@ markouts and cancellation. The three real days have no exact terminal book or
 trade ties, so this counterexample does not demonstrate incorrect saved exit
 prices. Add boundary regressions, not only repeated static-book replay.
 
-**S3-008 — P2 / OPEN: publication freshness does not bound matching-state age.**
+**S3-008 — P2 / RESOLVED in 18b58e6 (original observation): publication freshness does not bound matching-state age.**
 Locations: `research/backtest.py:71,222-224`; `research/sprint3_protocol.json`,
 `max_book_age_ms`.
 The local payload drops `cts`; the age gate uses publication `ts` only. Jan09
@@ -140,7 +196,7 @@ executions is valid because fees do not feed the frozen quote policy. It is not
 an evaluation of a fee-adaptive strategy. Historical entitlement/filters/funding
 and independent economic validation remain open under S2-010/S3-001..004.
 
-**S3-011 — P1 / OPEN economic applicability: rebate-program sizing conflicts with the one-lot policy.**
+**S3-011 — P1 / SIZING ADDRESSED; ENTITLEMENT UNVERIFIED (original observation): rebate-program sizing conflicts with the one-lot policy.**
 Locations: `research/sprint3_protocol.json`, `order_lots`, `btc_per_lot`,
 `maker_fees_bps`; `research/backtest.py:289-290`.
 The published [Bybit derivatives MM program](https://www.bybit.com/en/help-center/article/Introduction-to-the-Market-Maker-Incentive-Program)
@@ -161,7 +217,7 @@ queue, partial-fill and inventory changes: the current engine explicitly support
 only one lot. Zero-maker Pro scenarios are distinct from this MM sizing finding;
 their account eligibility also remains unverified.
 
-**S3-009 — P3 / OPEN: protocol units and risk-buffer settings are not enforced.**
+**S3-009 — P3 / RESOLVED in 18b58e6 (original observation): protocol units and risk-buffer settings are not enforced.**
 Locations: `research/backtest.py:62,159-161,257-270,289-290`.
 Scales 10/1000, cash divisors 10000/20000 and local headroom 2 are literals.
 `price_tick_usdt`, `btc_per_lot` and `local_risk_buffer_lots` can change in JSON
@@ -188,7 +244,7 @@ fee/net residual is 3.56e-15 USDT; daily/aggregate risk-statistic residual is
 at most 111.5ms in the current files. These checks do not calibrate hypothetical
 fills or independently reconstruct the original book from raw data.
 
-**S3-010 — P3 / OPEN: the shipped verifier does not independently validate component semantics.**
+**S3-010 — P3 / RESOLVED in 18b58e6 (original observation): the shipped verifier does not independently validate component semantics.**
 Locations: `research/backtest_verify.py:35-67`, particularly component sums 60-63.
 It checks cash/fee totals and sums saved attribution columns, but does not
 recompute every component's formula/markout lookup or the intermediate equity/
@@ -232,8 +288,8 @@ latency measurements were unchanged, not rebuilt/rebenchmarked in this sprint.
 | S3-004 | P2: funding and risk measurement limits OPEN | 1 bp absolute-position funding stress is a scenario, not dated funding or a worst-case bound. Minute marks can miss drawdown; terminal sample is 100 ms before end. Fee-only net and complete fills are retained. |
 | S3-005 | P3: cache provenance strengthened; hardening OPEN | Post-run fingerprints bind actual book markout caches, fresh microsecond-trade caches, raw manifest records and imported sources. Runtime book-cache authenticity remains the broader S2 cache-contract limitation; hashes alone do not prove upstream truth. |
 
-Evidence: [Sprint 3 report](results/sprint3/report.md),
-[verification](results/sprint3/verification.json), [execution contract](research/SPRINT3.md).
+Evidence: [Sprint 3 report](results/sprint3_original_0a08a21/report.md),
+[verification](results/sprint3_original_0a08a21/verification.json), [execution contract](research/SPRINT3.md).
 Historical sections below retain their audit-time scope and statuses; this table
 supersedes earlier statements that execution accounting is wholly unimplemented.
 S2 HAC calibration limits and engineering A-005..008 are not closed by this work.

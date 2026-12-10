@@ -506,3 +506,57 @@ byte-identical repeated outputs. Every scenario checks attribution against cash.
 Minute equity paths support descriptive drawdown/turnover/annualized ratios;
 three days, irregular terminal sampling and intraminute moves limit inference.
 Independent periods and Sprint 4 receive/decision/send/ack capture remain required.
+
+## Post-audit Sprint 3 amendments (S3-006..011)
+
+Corrected engine and protocols are frozen at `18b58e6`, after inspecting the
+original results and before corrected replay. Original output/source bytes and
+hashes are retained under `results/sprint3_original_0a08a21`; that snapshot is
+historical, not the current implementation. The earlier one-lot descriptions
+above are superseded where specified below.
+
+`FeedObservation` now preserves publication ts, matching cts and modeled receive
+time. Every submission/retry, including all ACK paths, independently bounds
+publication age, matching-state age and receive age, plus publication-to-receive
+transport delay (500 ms each). Negative/future ages fail. An absolute stop time
+and a latched closing state gate sends even between 200 ms timer decisions.
+Old intent cannot bypass freshness by entering through the OMS acknowledgement
+path. Existing resting orders remain exposed during delayed cancellation.
+
+The terminal boundary is inclusive: trades, book messages and queued own messages
+at T drain using normal priority before liquidation. Maker trade-time reference
+mids are strict-left of equal-time book events; terminal liquidation and markouts
+use the inclusive terminal book. This convention is independently verified.
+
+`Order` stores submitted quantity, venue remaining and client remaining. Exact-price
+FIFO consumption first reduces ahead, then fills up to venue remaining. Each
+partial-fill response adjusts local inventory by actual executed lots. Remaining
+orders are not replaced until filled/cancelled acknowledgement. Acceptance status
+does not consult unacknowledged venue fill state. Client/venue state remains a
+constant-response-delay model, not variable-latency/live OMS validation.
+
+Tick 0.1 USDT and lot 0.001 BTC units are explicitly enforced before source I/O;
+unsupported changes fail. Configured risk buffer is used rather than a literal.
+One-lot baseline: cap 10, buffer 2, inventory penalty 1 tick/lot. Separate sizing
+experiment: submitted quantity 10 lots, cap 100, buffer 20, penalty 0.1 tick/lot,
+reference capital 100,000 USDT. This preserves order-unit risk settings and was
+specified before new PnL, not selected from outcomes. Partial fills are modeled.
+
+Current published MM initial-order sizing implies 10 lots for BTCUSDT. One-lot
+negative-fee rows are hypothetical and do not meet that criterion. Ten-lot orders
+meet sizing only; account approval, 30-day share, actual rebates and January 2024
+instrument/fee terms remain unverified. Machine-readable applicability is in
+research/sprint3_fee_applicability.json and the aggregate scenario outputs.
+
+Independent `backtest_checks.py` does not import the replay/attribution functions.
+It recomputes cached source-asof fill/markout mids and every per-fill component,
+then reconstructs each saved cash, position mark, traded-notional and funding
+path from signed executions. Daily/aggregate risk is recomputed as well. Negative
+controls alter markouts with offsetting adverse/drift, and intermediate path
+values without changing terminal totals; all must fail verification. Runtime
+cache authentication remains the separate S3-005 evidence limitation.
+
+Reproduction and exact experiment contracts: research/SPRINT3.md. Replay refuses
+to overwrite an existing daily/metadata output; report and verifier accept
+explicit output directories. No C++ source, build settings or latency benchmark
+changes are involved in this Python execution amendment.
