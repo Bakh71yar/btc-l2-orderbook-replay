@@ -1,5 +1,7 @@
 # Sprint 2: archival microstructure predictive study
 
+Updated 2026-12-10: see the serial-dependence HAC, maker-economics and timestamp-disposition amendment below. Original tables remain historical conditional-bootstrap outputs; models were not refitted.
+
 ## Evidence boundary
 
 Real archive inputs are evaluated chronologically with expanding training windows. Only event-time predictive associations are measured: observer receive timestamps, clock synchronization and actual executable cross-venue latency are unavailable. This report does not establish a profitable strategy or a fill/PnL model.
@@ -68,3 +70,49 @@ VPIN is directionless and can primarily capture activity/volatility. It must not
 - `robustness_900s.csv`: fixed coarser-block sensitivity from the same stored errors, no refit.
 - `protocol.json`: exact models, input hashes, split/purge and inference settings.
 - `predictive_power.png`, `oos_incremental_r2.png`, `fold_stability.png`.
+
+## Methodology amendment: serial dependence (2026-12-10)
+
+This is a post-audit inference amendment, not original preregistration. Forecasts, train/test splits and stored OOS losses are unchanged. No market data was downloaded and no model was refitted. Original independent-block intervals above are retained as historical outputs, not the preferred serial-dependence correction.
+
+Newey-West Bartlett HAC uses the 300s loss blocks in their actual time order, 24 lags (2h) as the amendment primary bandwidth; fixed sensitivities 6/12/48 lags (30min/1h/4h) are all published. Lag pairs never cross UTC days or missing time intervals. For weighted mean theta=sum(S_i)/sum(n_i), scores are S_i-theta*n_i; covariance sums lagged score cross-products with weights 1-k/(L+1), multiplied by B/(B-1), then divided by total-count squared. This preserves sample weights. Relative MSE-reduction intervals use the joint covariance and delta method.
+
+95% intervals are asymptotic normal. The two-sided p-value tests equal full/control expected MSE (paired improvement=0), not the trivial null MSE=0 and not trading profit. Bonferroni 21 remains the primary multiplicity correction. Full and control MSE intervals, paired-difference intervals and bandwidth sensitivities are in `hac_metrics.csv`. Units of MSE/difference are bp².
+
+| Signal at 1s | Model MSE [95% HAC CI], bp² | Paired improvement [95% HAC CI], bp² | Relative reduction [95% HAC CI] | Equal-MSE p / Bonferroni 21 |
+| --- | --- | --- | --- | --- |
+| lead_d50 | 2.908408 [1.371689, 4.445126] | 0.009909 [-0.009186, 0.029005] | 0.3396% [-0.4141%, 1.0932%] | 0.309 / 1 |
+| obi5 | 2.854142 [1.334606, 4.373678] | 0.062399 [0.049922, 0.074876] | 2.1395% [1.2084%, 3.0706%] | 1.1e-22 / 2.32e-21 |
+| vpin | 2.010616 [0.994157, 3.027075] | -0.001301 [-0.004537, 0.001935] | -0.0647% [-0.2010%, 0.0716%] | 0.431 / 1 |
+
+A fixed-seed 1000-run stationary AR(1) rho 0.8 simulation gives empirical 95% coverage 45.1% for IID standard errors versus 91.6% for this HAC configuration. Thus correction improves the diagnostic but still undercovers nominal 95% (type-I rate 8.4%); it is not proof of calibrated real-data p-values. Three OOS days, fixed fitted forecasts, intraday nonstationarity and longer dependence remain unresolved. The very small asymptotic OBI p-value must not be interpreted as regime-level certainty. No bandwidth was chosen for the smallest observed p-value.
+
+OBI5 paired improvement remains positive at 1s under all four HAC bandwidths; primary lead50 and VPIN do not establish incremental value. The original effect estimate remains 2.13948% relative MSE reduction, not 2.13948 bp expected trading return.
+
+## Maker economics and intended signal role
+
+OBI5 is exclusively a reservation-price/quote-skew input to inventory-aware market making. It is not a taker-entry trigger. Illustrative structure: reservation price = mid + bounded OBI forecast skew - inventory penalty; quote width, post-only enforcement, risk limits and cancellation/hedge costs require Sprint 3 execution simulation. No order placement or calibrated strategy is implemented here.
+
+For equal base quantity, actual fee-only cash is q*[P_sell*(1-f_sell)-P_buy*(1+f_buy)]. Thus gross buy-to-sell break-even is P_sell/P_buy >= (1+f_buy)/(1-f_sell). Fees are decimals, negative for rebates. Add adverse selection, cancellation/hedging, slippage, funding and inventory costs to obtain actual break-even. For a stable reference mid and symmetric maker legs this is approximately full captured spread >=2*maker_fee + other cycle costs. It is a full-cycle spread requirement, not a per-side half-spread.
+
+| Scenario | Maker fee/fill, bps | Fee-only gross break-even, bps/cycle | Move at reference 46435.95 USDT/BTC |
+| --- | ---: | ---: | ---: |
+| VIP0 maker/maker | 2.00 | 4.000800 | 18.578096 USDT |
+| Eligible zero-maker Pro 5/6 scenario | 0.00 | 0.000000 | 0.000000 USDT |
+| MM1 Group 1 | -0.20 | -0.399992 | -1.857401 USDT |
+| MM2 Group 1 | -0.35 | -0.699976 | -3.250403 USDT |
+| MM3 Group 1 | -0.50 | -0.999950 | -4.643363 USDT |
+
+VIP0 maker 0.0200%=2bps and taker 0.0550%=5.5bps are published base perpetual rates ([Bybit fee schedule](https://www.bybit.com/en/help-center/article/Trading-Fee-Structure)). The zero-maker scenario is eligibility-dependent: the published G1 schedule lists Pro 5/6 at 0% maker, not every Pro tier ([Pro program](https://www.bybitglobal.com/en/help-center/article/Benefits-of-the-Pro-Program)). BTCUSDT Group 1 published MM1/2/3 rebates are respectively -0.0020%/-0.0035%/-0.0050%, i.e. -0.20/-0.35/-0.50bps/fill ([MM program](https://www.bybit.com/en/help-center/article/Introduction-to-the-Market-Maker-Incentive-Program)).
+
+These are public scenarios checked 2026-12-10, not authenticated account eligibility or reconstructed January 2024 terms. Region/account terms and MM qualification must be frozen before an executable backtest. A negative fee-only threshold is a rebate allowance for losses, not guaranteed profit. At zero maker fee, adverse selection and inventory costs still require compensation. VIP0 illustrative maker/taker and taker/taker cycle costs are about 7.5/11 bps before other costs; zero-maker plus emergency taker exit still pays its taker fee.
+
+No MSE/RMSE decrease is subtracted from fees. The audited full-model maximum absolute prediction 3.09145 bps is below the VIP0 fee-only maker/maker cycle threshold, but this neither prices fill-conditioned spread capture nor proves/rejects MM viability. Economic P1 is narrowed to the skew hypothesis; net PnL remains unestablished.
+
+## Timestamp limitation acceptance and staged validation
+
+S2-004 is an accepted archival-data limitation, not a discovered computational future join. It applies to OBI as well as lead-lag. Sprint 3 must prespecify 5/10/15 ms availability/processing-delay scenarios for target OBI and leader inputs, plus entry/cancel/ack latency and fill sensitivity, without selecting a delay on these OOS results. Simulation tests assumed latency robustness; it cannot establish true historical receipt order, undo 100 ms source batching or restore missing receive timestamps. Sprint 4 must capture live receive/decision/send/ack timestamps on a monitored monotonic clock, track cross-venue clock uncertainty and validate on independent periods.
+
+Disposition: S2-006 correction implemented, nominal calibration/longer-period evidence remains open; S2-009 fee-only screen and skew restriction implemented, net execution economics deferred to Sprint 3; S2-004 known limitation accepted with Sprint 3 simulation and Sprint 4 empirical closure; S2-010 current fee scenarios documented, historical filters/actual fee eligibility still open. S2-011 recorded-asof measurement limits remain: for the audited 1s OBI sample actual selected-publication separation has median 1000 ms, p01 996 ms, p99 1004 ms, range599–1201ms, with median quote ages 53 ms. None is repaired by future backfill.
+
+Reproduce amendment offline: `.venv/bin/python -m research.hac_review` and `.venv/bin/python -m research.fee_review`. Inference metadata and simulation outcome: `hac_method.json`. Original report snapshot: `report_before_methodology_2026-12-10.md`.

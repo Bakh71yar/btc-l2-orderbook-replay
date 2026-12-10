@@ -1,0 +1,30 @@
+{
+  "amendment_date": "2026-12-10",
+  "primary_lags": 24,
+  "sensitivity_lags": [
+    6,
+    12,
+    24,
+    48
+  ],
+  "kernel": "Bartlett, day-separated actual-time lag pairs",
+  "small_sample_factor": "B/(B-1)",
+  "input_sha256": "3ab3822ac6453ef9f12f3ff0e3603881aad81a57ac9e571021cc64d76e03cbfc",
+  "source_sha256": "e8aa4feaa5fb24eee3ab2e200bb110576f7d350c2f013dce1dbb652ad0b7cd0c",
+  "model_refit": false,
+  "downloaded_market_data": false,
+  "ci": "Asymptotic normal 95%; MSE and paired difference in bp^2; ratio via delta method",
+  "p_value_null": "Equal model/control population MSE; two-sided paired HAC normal test",
+  "caveat": "Conditional fixed fitted forecasts; three days cannot establish regime robustness or consistent long-memory/nonstationary inference",
+  "coverage_diagnostic": {
+    "seed": 388,
+    "runs": 1000,
+    "ar1_rho": 0.8,
+    "true_mean": 0,
+    "iid_95_coverage": 0.451,
+    "hac_95_coverage": 0.916,
+    "iid_type1": 0.549,
+    "hac_type1": 0.084,
+    "limitation": "Synthetic stationary AR1 diagnostic, not proof of nominal coverage for three real days"
+  }
+}

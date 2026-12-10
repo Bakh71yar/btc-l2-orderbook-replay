@@ -1,6 +1,6 @@
 # Audit Log
 
-Updated: 2026-12-09 (Europe/Berlin). Initial skeptical review of `473592f`;
+Updated: 2026-12-10 (Europe/Berlin). Initial skeptical review of `473592f`;
 P1 resolution follows audit commit `66d0baa`.
 
 ## Current audit verdict
@@ -56,6 +56,51 @@ Evidence: [audit record](results/audit_2026-12-08/README.md), source probes, cap
 outputs, verification manifest, and a separate release benchmark rerun. Source and
 benchmark-binary hashes match the Sprint 1 archive. Historical results are retained.
 
+## Methodological disposition update (2026-12-10)
+
+Verification: 91 Python tests passed, including explicit Bartlett/day-gap covariance, weighted loss ratios, correlated-null coverage and exact two-leg fee thresholds. No C++ source changed.
+
+No market archives downloaded and no forecasts refitted. Original locked losses
+are reused by research/hac_review.py. Post-audit primary bandwidth 24 x 300s=2h,
+Bartlett Newey-West, sensitivity 6/12/48 lags; actual-time pairs remain within
+UTC days. Full/control OOS MSE, paired improvement and joint-delta relative-reduction
+CIs/p-values are in results/sprint2/hac_metrics.csv (252 rows). Bonferroni 21 remains.
+This amendment was specified after the original audit, not preregistered in 97771e9.
+
+- **S2-006: implementation addressed; calibration evidence remains OPEN.** HAC
+  explicitly corrects serial block covariance. OBI5/1s relative reduction 2.13948%,
+  95% HAC CI [1.2084%,3.0706%], equal-MSE p 1.1049e-22, Bonferroni p 2.3203e-21.
+  Normal asymptotic inference is conditional on fixed fitted forecasts, not three
+  independent-day/regime certainty. The fixed 1000-run AR1 rho 0.8 diagnostic gives
+  coverage 45.1% IID versus 91.6% HAC (nominal 95%): residual undercoverage is disclosed,
+  not declared resolved. Longer independent periods/nonstationary calibration
+  remain necessary. Original bootstrap tables preserved, not preferred correction.
+- **S2-009: fee-screen/skew scope addressed; net economics DEFERRED to Sprint 3.**
+  OBI5 is exclusively for market-making reservation-price/quote skew, never a
+  taker-entry trigger. VIP0 approximately 4 bps maker-maker cycle; eligible zero
+  maker 0 bps; G1 MM1/2/3 fee-only thresholds about -0.4/-0.7/-1 bps. Rebates offset
+  fees, not all adverse selection/inventory/hedging costs. MSE improvement is
+  never subtracted from fees. No fill/net-PnL viability claim is closed.
+- **S2-004: ACCEPTED archival limitation, empirical closure DEFERRED.** Sprint 3
+  prespecifies 5/10/15 ms availability/processing-delay sensitivity for OBI and
+  leader information, with entry/cancel/ack/fill scenarios. It tests assumptions
+  and cannot reconstruct actual historical receipt. Sprint 4 captures live receive,
+  decision/send/ack timestamps and clock uncertainty on independent periods.
+  Thus simulation is mitigation, receive-time evidence is the closure gate.
+- **S2-010: current scenario comparison addressed; historical terms OPEN.** Dated
+  2026-12-10 public sources and rates are frozen in fee_scenarios.json. VIP0 maker
+  2 bps; G1 Pro 5/6 zero maker is conditional, not all Pro tiers; G1 MM rebates
+  -0.2/-0.35/-0.5bps/fill. January 2024 filters/account entitlement/fee history are
+  not retroactively certified. Required before historical execution claims.
+- **S2-011: ACCEPTED measurement limitation.** Report retains actual asof source
+  separation and quote ages; no future backfill. Exact receive-time markouts
+  require Sprint 4. Existing P3 issues are not silently closed.
+
+Fees and exact break-even formula with source links: results/sprint2/report.md.
+HAC source, input SHA and simulation: hac_method.json. New unit tests check explicit
+Bartlett covariance, day/gap exclusions, weighted means/ratios and correlated-null
+coverage diagnostic. Historical report saved as report_before_methodology_2026-12-10.md.
+
 ## Sprint 2 research audit
 
 Code and protocol were frozen in `97771e9` before real model outcomes. All 16 raw
@@ -95,7 +140,7 @@ is separate from the unchanged original locked results.
 
 Research priorities: **P1** blocks an executable-edge or observer-causality claim;
 **P2** limits inferential/measurement validity; **P3** is reporting or future
-reproduction hardening. Eight topics remain open: two P1, three P2, three P3.
+reproduction hardening. At that audit, eight topics remained open: two P1, three P2, three P3. The 2026-12-10 disposition above supersedes workflow status, without declaring future empirical work complete.
 S2-015 is a separate P3 documentation correction completed in this audit.
 No current in-contract lookahead or split defect was demonstrated.
 

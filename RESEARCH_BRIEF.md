@@ -120,3 +120,15 @@ must reconcile cash-plus-marked-position wealth without double-counting markouts
 [Binance archive](https://github.com/binance/binance-public-data/blob/master/README.md).
 Earlier research references and model assumptions remain in docs/RESEARCH.md and
 research/README.md. Public source descriptions are not private-firm evidence.
+
+## 2026-12-10 methodology disposition
+
+See results/sprint2/report.md for post-audit Newey-West serial-dependence inference
+and dated fee-only break-even scenarios. Frozen forecasts are unchanged. OBI5 is
+reserved exclusively for market-making quote skew, not taker-entry signals.
+Sprint 3 prespecifies 5/10/15ms availability/processing simulations and conservative
+fill/cancel/fee scenarios. Missing historical observer timestamps remain an
+accepted limit; simulation does not establish true receipt order. Sprint 4 live
+receive/decision/send/ack capture and clock uncertainty provide the empirical
+closure gate. Fee-screen implementation is not proof of net economic value;
+HAC correction is not proof of nominal calibration with only three OOS days.

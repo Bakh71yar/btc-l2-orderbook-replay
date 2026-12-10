@@ -1,0 +1,46 @@
+{
+  "checked_date": "2026-12-10",
+  "reference_price_usdt": 46435.95,
+  "fee_sign": "positive=cost; negative=rebate",
+  "sources": {
+    "vip": "https://www.bybit.com/en/help-center/article/Trading-Fee-Structure",
+    "pro": "https://www.bybitglobal.com/en/help-center/article/Benefits-of-the-Pro-Program",
+    "mm": "https://www.bybit.com/en/help-center/article/Introduction-to-the-Market-Maker-Incentive-Program"
+  },
+  "historical_january2024_terms_verified": false,
+  "account_eligibility_verified": false,
+  "strategy_role": "OBI5 quote skew only; no taker-entry alpha",
+  "formula": "P_sell/P_buy >= (1+f_buy)/(1-f_sell); excludes other costs",
+  "rows": [
+    {
+      "scenario": "VIP0 maker/maker",
+      "maker_fee_bps_per_fill": 2.0,
+      "gross_buy_to_sell_break_even_bps": 4.000800160031126,
+      "fee_only_move_usdt_per_btc_at_reference": 18.578095619119736
+    },
+    {
+      "scenario": "Eligible zero-maker Pro5/6 scenario",
+      "maker_fee_bps_per_fill": 0.0,
+      "gross_buy_to_sell_break_even_bps": 0.0,
+      "fee_only_move_usdt_per_btc_at_reference": 0.0
+    },
+    {
+      "scenario": "MM1 Group1",
+      "maker_fee_bps_per_fill": -0.2,
+      "gross_buy_to_sell_break_even_bps": -0.39999200015961023,
+      "fee_only_move_usdt_per_btc_at_reference": -1.8574008519811651
+    },
+    {
+      "scenario": "MM2 Group1",
+      "maker_fee_bps_per_fill": -0.35,
+      "gross_buy_to_sell_break_even_bps": -0.6999755008574304,
+      "fee_only_move_usdt_per_btc_at_reference": -3.2504027359040597
+    },
+    {
+      "scenario": "MM3 Group1",
+      "maker_fee_bps_per_fill": -0.5,
+      "gross_buy_to_sell_break_even_bps": -0.999950002500416,
+      "fee_only_move_usdt_per_btc_at_reference": -4.643362831860919
+    }
+  ]
+}

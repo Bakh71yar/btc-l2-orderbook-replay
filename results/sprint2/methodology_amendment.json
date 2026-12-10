@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-10",
+  "methodology_amendment": true,
+  "prediction_models_refitted": false,
+  "market_archives_downloaded": false,
+  "original_report_sha_preserved": "9f50c075e3b46f5ecfc62eb0e27cdef71f126d9f3fcb1e09279f91a9b68289ca",
+  "original_run_metadata": "run_metadata.json (historical fingerprints, superseded report preserved separately)",
+  "hashes": {
+    "research/hac_review.py": "e8aa4feaa5fb24eee3ab2e200bb110576f7d350c2f013dce1dbb652ad0b7cd0c",
+    "research/fee_review.py": "0f3655e2923f56c2f5264a1a4dc0290bc03bfc6cd4a0a38dfb628bded6e18b2b",
+    "results/sprint2/loss_blocks.csv": "3ab3822ac6453ef9f12f3ff0e3603881aad81a57ac9e571021cc64d76e03cbfc",
+    "results/sprint2/hac_metrics.csv": "d446f794e0aab1dc987b30c67e38384ca5fa94eaceb5750b5fc844411070dd32",
+    "results/sprint2/hac_method.json": "d7d01a9f7ad20ccd4a9505fc656414d96e6a3959099f5fc1a3907911bdcfc5a1",
+    "results/sprint2/fee_scenarios.json": "e564e56f6dae6c4c38f3f9c7c84c3e444e1fabbb29fc6aee45e66dadbe14eb82",
+    "results/sprint2/report.md": "d2f4e542266980a627c53d481e8d2818c7fd8d819f81cff0a1e2a5f4ae313075",
+    "results/sprint2/report_before_methodology_2026-12-10.md": "9f50c075e3b46f5ecfc62eb0e27cdef71f126d9f3fcb1e09279f91a9b68289ca",
+    "results/sprint2/methodology_tests.log": "bb3e61aebf54974f501f6b49de58c2e44a0b63f06560c4d44a11afc39cf63c6d"
+  },
+  "unclosed_evidence": [
+    "Historical receipt-time causality: Sprint3 simulation mitigates, Sprint4 capture validates",
+    "Nominal HAC coverage/nonstationarity and new independent regimes",
+    "Net fill-conditioned economic value, account fees and historical instrument filters"
+  ]
+}

@@ -1,6 +1,36 @@
 # Project State
 
-Updated: 2026-12-09 (Europe/Berlin). Engineering baseline audit: `66d0baa`.
+Updated: 2026-12-10 (Europe/Berlin). Engineering baseline audit: `66d0baa`.
+
+## Methodology amendment (2026-12-10; no data download/refit)
+
+Verification: 91 Python tests passed, including explicit Bartlett/day-gap covariance, weighted loss ratios, correlated-null coverage and exact two-leg fee thresholds. No C++ source changed.
+
+Newey-West HAC on stored 300s loss blocks corrects covariance between blocks;
+primary 24 lags (2h), fixed sensitivities 6/12/48. OBI5/1s full OOS MSE 2.854142 bp²,
+95% HAC CI [1.334606,4.373678]bp²; paired improvement 0.062399 bp²,
+CI[0.049922,0.074876]bp²; relative reduction 2.13948%, CI[1.2084%,3.0706%].
+Equal-MSE two-sided normal p=1.1049e-22, Bonferroni 21 p=2.3203e-21. Lead50 and
+VPIN remain unconfirmed. These are conditional asymptotic results, not regime
+certainty: correlated-null simulation coverage is 91.6% vs nominal 95% (IID 45.1%).
+Dependence correction is implemented; residual calibration/three-day limits remain.
+Original bootstrap results below are retained as historical outputs. New files:
+results/sprint2/hac_metrics.csv, hac_method.json, fee_scenarios.json.
+
+OBI5 is exclusively a market-making quote-skew/reservation-price input, not a
+taker-entry signal. Fee-only maker-maker cycle break-even is approximately 4 bps
+at VIP0, 0 bps at eligible zero-maker Pro 5/6, and -0.4/-0.7/-1 bps for G1 MM1/2/3.
+Rebates and zero fees do not remove adverse selection, queue, inventory, funding
+or emergency-exit costs. Current published scenarios checked 2026-12-10 are not
+January 2024 account/filter/fee certification; net economics await Sprint 3 fills.
+
+S2-004 exchange timestamps: ACCEPTED known archival limitation. Sprint 3 will
+prespecify 5/10/15 ms data-availability/processing sensitivity plus entry/cancel/ack
+latency. Simulation mitigates assumptions, cannot establish actual receipt order
+or resolve 100 ms batching. Sprint 4 live receive/decision/send/ack timestamp capture
+and clock uncertainty on independent periods is the empirical closure gate.
+Historical nominal 1s is a recorded-asof return: observed source separation
+599–1201ms, median 1000 ms; this measurement limit remains documented.
 
 ## Stage and audit resolution
 
