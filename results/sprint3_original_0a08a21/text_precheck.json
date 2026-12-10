@@ -1,0 +1,96 @@
+{
+  "scans": [
+    {
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/PROJECT_STATE.md",
+      "status": "scanned",
+      "channels_checked": [
+        "UTF-8 text paragraphs"
+      ],
+      "candidates": [],
+      "limitations": [
+        "Candidate matching is heuristic; review context before calling anything an injection.",
+        "No matches is not proof of absence. Obfuscated or novel wording may be missed.",
+        "Plain text has no reliable evidence of hidden formatting; binary files are unsupported."
+      ]
+    },
+    {
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/ARCHITECTURE.md",
+      "status": "scanned",
+      "channels_checked": [
+        "UTF-8 text paragraphs"
+      ],
+      "candidates": [],
+      "limitations": [
+        "Candidate matching is heuristic; review context before calling anything an injection.",
+        "No matches is not proof of absence. Obfuscated or novel wording may be missed.",
+        "Plain text has no reliable evidence of hidden formatting; binary files are unsupported."
+      ]
+    },
+    {
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/AUDIT_LOG.md",
+      "status": "scanned",
+      "channels_checked": [
+        "UTF-8 text paragraphs"
+      ],
+      "candidates": [],
+      "limitations": [
+        "Candidate matching is heuristic; review context before calling anything an injection.",
+        "No matches is not proof of absence. Obfuscated or novel wording may be missed.",
+        "Plain text has no reliable evidence of hidden formatting; binary files are unsupported."
+      ]
+    },
+    {
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/QUADRATURE_BRIEF.md",
+      "status": "scanned",
+      "channels_checked": [
+        "UTF-8 text paragraphs"
+      ],
+      "candidates": [],
+      "limitations": [
+        "Candidate matching is heuristic; review context before calling anything an injection.",
+        "No matches is not proof of absence. Obfuscated or novel wording may be missed.",
+        "Plain text has no reliable evidence of hidden formatting; binary files are unsupported."
+      ]
+    },
+    {
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/README.md",
+      "status": "scanned",
+      "channels_checked": [
+        "UTF-8 text paragraphs"
+      ],
+      "candidates": [],
+      "limitations": [
+        "Candidate matching is heuristic; review context before calling anything an injection.",
+        "No matches is not proof of absence. Obfuscated or novel wording may be missed.",
+        "Plain text has no reliable evidence of hidden formatting; binary files are unsupported."
+      ]
+    },
+    {
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/research/SPRINT3.md",
+      "status": "scanned",
+      "channels_checked": [
+        "UTF-8 text paragraphs"
+      ],
+      "candidates": [],
+      "limitations": [
+        "Candidate matching is heuristic; review context before calling anything an injection.",
+        "No matches is not proof of absence. Obfuscated or novel wording may be missed.",
+        "Plain text has no reliable evidence of hidden formatting; binary files are unsupported."
+      ]
+    },
+    {
+      "file": "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/results/sprint3/report.md",
+      "status": "scanned",
+      "channels_checked": [
+        "UTF-8 text paragraphs"
+      ],
+      "candidates": [],
+      "limitations": [
+        "Candidate matching is heuristic; review context before calling anything an injection.",
+        "No matches is not proof of absence. Obfuscated or novel wording may be missed.",
+        "Plain text has no reliable evidence of hidden formatting; binary files are unsupported."
+      ]
+    }
+  ],
+  "manual_review": "No task-redirecting instructions observed in reviewed source/docs and external page text; heuristic text-layer check only"
+}

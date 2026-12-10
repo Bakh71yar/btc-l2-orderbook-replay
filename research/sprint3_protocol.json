@@ -1,12 +1,23 @@
 {
-  "version": 1,
+  "version": 2,
   "frozen_before_pnl": true,
   "determinism_shadow": "Independent duplicate10ms OBI state replays same real events; fills, equity, counters and terminal cash must match; synthetic complete replay also checked byte-for-byte twice",
-  "oos_days": ["2024-01-09", "2024-01-10", "2024-01-11"],
+  "oos_days": [
+    "2024-01-09",
+    "2024-01-10",
+    "2024-01-11"
+  ],
   "calibration_source": "Frozen prior-day OBI5 1000ms coefficients from Sprint2; only OBI component, no intercept or own-return alpha",
-  "latency_ms": [5, 10, 15],
+  "latency_ms": [
+    5,
+    10,
+    15
+  ],
   "latency_interpretation": "Each value separately applies to publication->observation, order entry, cancel arrival, and acknowledgement; not total roundtrip",
-  "strategies": ["baseline", "obi5_skew"],
+  "strategies": [
+    "baseline",
+    "obi5_skew"
+  ],
   "order_lots": 1,
   "btc_per_lot": 0.001,
   "price_tick_usdt": 0.1,
@@ -16,14 +27,36 @@
   "max_obi_skew_ticks": 5,
   "inventory_penalty_ticks_per_lot": 1,
   "decision_interval_ms": 200,
-  "max_book_age_ms": 500,
   "queue_ahead_multiplier": 2,
   "queue_policy": "2x visible size at arrival; cancellations never advance queue; only exact-price opposite-aggressor trades; no trade-through fills; one order per side; no fills on activation-time ties",
   "end_of_day": "Stop quoting 1000ms before UTC end; delayed cancellations; flatten 100ms before end using contemporaneous reconstructed L2, walk levels, fixed5.5bp taker fee",
-  "maker_fees_bps": [2, 0, -0.2, -0.35, -0.5],
+  "maker_fees_bps": [
+    2,
+    0,
+    -0.2,
+    -0.35,
+    -0.5
+  ],
   "funding_stress_bps_per_8h": 1,
   "funding_interpretation": "Charge abs(position) notional at08/16UTC; scenario, not historical funding reconstruction or proven bound",
   "reference_capital_usdt": 10000,
   "attribution": "Per-fill vintages: spread=q*(mid_fill-price); adverse=-q*(mid_1s-mid_fill); drift=q*(terminal_mid-mid_1s); sum equals cash marked wealth before costs. Markout clipped to terminal time; no signal access to future markouts.",
-  "limitations": ["Published100ms book is not actual queue at microsecond order arrival", "L2 FIFO proxy and small-order no-impact assumption", "Historical filters, fee entitlement, and funding not established", "Only3 OOS days and already inspected prediction sample; not new independent strategy validation", "No live receipt timestamps; assumed latency cannot establish physical causality"]
+  "limitations": [
+    "Published100ms book is not actual queue at microsecond order arrival",
+    "L2 FIFO proxy and small-order no-impact assumption",
+    "Historical filters, fee entitlement, and funding not established",
+    "Only3 OOS days and already inspected prediction sample; not new independent strategy validation",
+    "No live receipt timestamps; assumed latency cannot establish physical causality",
+    "Current MM sizing requirement excludes one-lot policy; rebates are hypothetical, not attainable fee claims"
+  ],
+  "amendment": "S3-006..011; specified after original results, frozen before corrected replay",
+  "max_publication_age_ms": 500,
+  "max_matching_age_ms": 500,
+  "max_transport_age_ms": 500,
+  "max_receive_age_ms": 500,
+  "freshness": "Every send/retry: publication age, matching-state age, receive age and publication-to-receipt transport delay independently bounded; no future timestamps; absolute closing deadline enforced",
+  "terminal_ordering": "Drain trades, book messages and queued own messages at T, then liquidate from inclusive venue book; markouts inclusive at T",
+  "fee_applicability": "one_lot_hypothetical_rebates",
+  "mm_min_order_lots": 10,
+  "rebate_eligibility": "Negative maker rates are arithmetic what-ifs only; one-lot orders do not meet current published 10x-minimum MM size criterion; zero-maker account entitlement unverified"
 }

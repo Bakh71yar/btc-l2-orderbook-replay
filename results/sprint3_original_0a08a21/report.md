@@ -1,0 +1,59 @@
+# Sprint 3: deterministic maker replay
+
+## Scope and locked assumptions
+
+Frozen protocol: research/sprint3_protocol.json; engine: research/backtest.py. Three previously studied OOS days 2024-01-09..11, six independent strategy/latency counterfactuals, five fee repricings: 90 daily / 30 aggregate scenarios. No data downloads or forecast refit. This is strategy development on an inspected sample, not a new independent strategy holdout.
+
+OBI5 exclusively skews passive reservation prices; baseline has the same inventory control but zero OBI contribution. Feed, entry, cancellation and response each use 5/10/15 ms separately. Fees do not change quote placement. One 0.001 BTC order/side, inventory cap 0.010 BTC; half-width 5 ticks and cap 5 tick OBI skew, refreshed every 200 ms. Full policy and tie-order/queue/terminal conventions: research/SPRINT3.md.
+
+## Net PnL by fee and latency
+
+| Per-component latency ms | Maker fee bp | Baseline USDT | OBI5-skew USDT | Difference USDT |
+| ---: | ---: | ---: | ---: | ---: |
+| 5 | -0.5 | -4.731862 | 18.553088 | 23.284950 |
+| 5 | -0.35 | -9.051984 | 14.891000 | 23.942984 |
+| 5 | -0.2 | -13.372105 | 11.228913 | 24.601018 |
+| 5 | 0 | -19.132266 | 6.346130 | 25.478396 |
+| 5 | 2 | -76.733882 | -42.481702 | 34.252180 |
+| 10 | -0.5 | -16.079305 | 24.792761 | 40.872066 |
+| 10 | -0.35 | -20.119391 | 21.340595 | 41.459987 |
+| 10 | -0.2 | -24.159477 | 17.888430 | 42.047907 |
+| 10 | 0 | -29.546258 | 13.285542 | 42.831801 |
+| 10 | 2 | -83.414070 | -32.743332 | 50.670738 |
+| 15 | -0.5 | -17.528174 | 26.811158 | 44.339332 |
+| 15 | -0.35 | -21.461584 | 23.545100 | 45.006684 |
+| 15 | -0.2 | -25.394993 | 20.279042 | 45.674036 |
+| 15 | 0 | -30.639539 | 15.924299 | 46.563838 |
+| 15 | 2 | -83.084999 | -27.623137 | 55.461862 |
+
+Net above includes maker fees/rebates, fixed 5.5 bp terminal taker fee and 1 bp absolute-inventory funding stress at 08/16 UTC. Funding and account/fee eligibility are scenarios, not dated historical reconstructions. Fee-only net is separately stored. Negative fees are rebates. No fee tier was chosen because of this table.
+
+![PnL sensitivity](fee_latency_pnl.png)
+
+## Attribution: representative fixed 10 ms / VIP0 scenario
+
+| Strategy | Spread | Adverse cost | Inventory drift | Gross | Trading fees | Funding stress | Net USDT |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| baseline | 6.451900 | 24.970450 | -10.770250 | -29.288800 | 54.046226 | 0.079043 | -83.414070 |
+| obi5_skew | 6.280100 | 19.981050 | 27.411950 | 13.711000 | 46.384944 | 0.069388 | -32.743332 |
+
+Identity verified for every scenario: Net=Spread-Adverse+Drift-TradingFees-FundingStress. Attribution uses per-fill signed-quantity vintages with 1 s recorded-mid markouts, clipped at terminal; overlapping distinct-fill vintages reconcile by linear inventory superposition. Markout and drift can offset. Full fills, prices, timestamps, order IDs and attribution are saved in fills_*.csv.gz. No future markout affects quoting/fills.
+
+## Risk, determinism and remaining uncertainty
+
+aggregate_metrics.csv includes marked-minute maximum drawdown, turnover and descriptive annualized 24/7 minute-change Sharpe/Sortino. Daily positions start/end flat and terminal close walks the reconstructed book. These ratios from three days are not reliable risk-adjusted performance estimates. Capital reference 10,000 USDT, not optimized leverage.
+
+Independent 10 ms OBI shadow states match actual fills/equity/counters/cash exactly each day; a complete synthetic replay run twice produces byte-identical files. FIFO tests cover activation ties, partial queue depletion, cancellation races, stale acknowledgements, post-only rejects and attribution/cash identities.
+
+L2 queue position is unobserved: 2x displayed queue ahead, no cancellation advancement, exact-price trades only and no trade-through fills are a restrictive proxy, not a proven PnL lower bound. Published 100 ms books do not reveal true depth at microsecond order arrival. Existing resting orders can fill during delayed cancellation; stale feed gates new decisions. Hypothetical small orders do not change historical trades/book. Account entitlement, historical instrument filters, historical funding, market impact and live receipt clocks are unverified. Sprint 4 receipt-time capture and new independent strategy periods remain required. Do not equate any positive scenario or rebate with deployable edge.
+
+Exchange request-rate limits, throttling and disconnect/recovery of private order state are not modeled. Rejections retry the latest desired quote after the response delay; request/cancel/reject counts are saved so this assumption can be audited. Strategy computation time is zero in this baseline; the 200 ms decision cadence and four explicit latency components define availability. Minute marks can miss intraminute drawdowns; the final sample is 100 ms before UTC end.
+
+## Artifacts
+
+- daily_metrics.csv: 90 daily scenarios; aggregate_metrics.csv: 30 three-day scenarios.
+- comparison.csv: all baseline-versus-skew paired scenarios.
+- fills_*.csv.gz: every modeled execution and reconciled attribution.
+- equity_base_*.csv: fee-independent principal, notional and funding paths.
+- run_metadata.json: frozen engine/protocol/input fingerprints.
+- verification.json: post-run reconciliation, complete input/source/artifact fingerprints and test evidence.

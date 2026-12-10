@@ -1,0 +1,18 @@
+{
+  "input_sha256": {
+    "research/sprint3_protocol.json": "3782e88894daf826b1697e493d30af60d29afa7667a145aa49d1b216fd88f3c5",
+    "/Users/bakhtiyarzhumagaly/Desktop/Special Bot/research/backtest.py": "7f4f8cf2bf2eeb795fc3b9709f965186306f32a4111bf3630aec08f14875352e",
+    "data/manifest.json": "5adcc4684327afe9dbf7b7ed58b21c8b1f1a8236235ab288d52de9c2217650c3",
+    "results/sprint2/coefficients.csv": "e05e836c4fa48e1869939563258f55e3a0c6b147519a41c667ce5e396f7912d6"
+  },
+  "deterministic": true,
+  "prediction_refit": false,
+  "downloaded_data": false,
+  "limitations": [
+    "Published100ms book is not actual queue at microsecond order arrival",
+    "L2 FIFO proxy and small-order no-impact assumption",
+    "Historical filters, fee entitlement, and funding not established",
+    "Only3 OOS days and already inspected prediction sample; not new independent strategy validation",
+    "No live receipt timestamps; assumed latency cannot establish physical causality"
+  ]
+}

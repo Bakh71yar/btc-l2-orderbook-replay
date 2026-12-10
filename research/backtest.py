@@ -1,18 +1,49 @@
 """Deterministic event-time small-order maker replay; explicit modeled fills."""
 from __future__ import annotations
 
-import csv
-import hashlib
+import argparse
 import heapq
 import json
 import math
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
 import pandas as pd
 
 from research.orderbook import IntegerL2Book, _records, parse_fixed
-from research.prepare import day_start_ms, fingerprint, validate_record, csv_chunks
+from research.prepare import day_start_ms, fingerprint, validate_record
+
+
+def validate_config(config):
+    # This engine deliberately has one fixed-point instrument representation.
+    for key, expected in [('price_tick_usdt', 0.1), ('btc_per_lot', 0.001)]:
+        if config[key] != expected:
+            raise ValueError(f'Unsupported fixed-point unit: {key}')
+    for key in ['order_lots', 'inventory_limit_lots', 'local_risk_buffer_lots',
+                'decision_interval_ms', 'max_publication_age_ms',
+                'max_matching_age_ms', 'max_transport_age_ms', 'max_receive_age_ms']:
+        if type(config[key]) is not int or config[key] <= 0:
+            raise ValueError(f'Expected a positive integer: {key}')
+    if config['local_risk_buffer_lots'] < 2 * config['order_lots']:
+        raise ValueError('Risk buffer must cover two full orders')
+    if config['inventory_limit_lots'] <= config['local_risk_buffer_lots'] + config['order_lots']:
+        raise ValueError('Inventory cap too small for order and risk buffer')
+    if 60000 % config['decision_interval_ms'] or 2000 % config['decision_interval_ms']:
+        raise ValueError('Decision cadence must preserve minute/funding sampling')
+    if config.get('fee_applicability') == 'mm_size_criterion_only':
+        if config['mm_min_order_lots'] != 10 or config['order_lots'] < config['mm_min_order_lots']:
+            raise ValueError('Order does not meet the declared MM sizing criterion')
+
+
+@dataclass(frozen=True)
+class FeedObservation:
+    bid: int
+    ask: int
+    obi: float
+    publication_us: int
+    matching_us: int
+    received_us: int
 
 
 @dataclass
@@ -24,21 +55,30 @@ class Order:
     active: bool = False
     ahead: int = 0
     activated: int = 0
+    quantity: int = 1
+    remaining: int | None = None
+    client_remaining: int | None = None
+
+    def __post_init__(self):
+        self.remaining = self.quantity if self.remaining is None else self.remaining
+        self.client_remaining = self.quantity if self.client_remaining is None else self.client_remaining
 
 
 def fifo_trade(order, timestamp, price, quantity, aggressor):
     if not order.active or timestamp <= order.activated or price != order.price or aggressor != -order.side:
-        return False
+        return 0
     consumed = min(order.ahead, quantity)
     order.ahead -= consumed
-    if quantity - consumed >= 1:
+    filled = min(order.remaining, quantity - consumed)
+    order.remaining -= filled
+    if order.remaining == 0:
         order.active = False
-        return True
-    return False
+    return filled
 
 
 class Bot:
     def __init__(self, latency_ms, skew, slope, mean, config):
+        validate_config(config)
         self.delay = latency_ms * 1000
         self.name = f'{"obi5_skew" if skew else "baseline"}_{latency_ms}ms'
         self.skew, self.slope, self.mean, self.config = skew, slope, mean, config
@@ -47,32 +87,54 @@ class Bot:
         self.position = self.local_position = self.cash = 0
         self.oid = 0
         self.observed = None
+        self.closing = False
+        self.stop_time = 2**63 - 1
         self.fills = []
         self.curve = []
         self.maker_notional = self.taker_notional = 0
         self.funding_stress = 0.
         self.counts = {'submitted': 0, 'post_only_rejected': 0, 'uncovered_rejected': 0,
-                       'cancels': 0, 'stale_decisions': 0, 'max_abs_position_lots': 0}
+                       'cancels': 0, 'stale_decisions': 0, 'max_abs_position_lots': 0,
+                       'blocked_stale_submissions': 0, 'blocked_closing_submissions': 0,
+                       'maker_fill_lots': 0}
+
+    def fresh(self, now):
+        o = self.observed
+        if o is None:
+            return False
+        return (0 <= o.received_us - o.publication_us <= self.config['max_transport_age_ms'] * 1000
+                and all(0 <= now - timestamp <= self.config[key] * 1000 for timestamp, key in [
+            (o.publication_us, 'max_publication_age_ms'),
+            (o.matching_us, 'max_matching_age_ms'),
+            (o.received_us, 'max_receive_age_ms')]))
 
     def submit(self, side, now, schedule):
         price = self.desired[side]
         if price is None or self.orders[side] is not None:
             return
-        # Two-lot headroom covers both outstanding and unacknowledged one-lot events.
-        if side * self.local_position >= self.config['inventory_limit_lots'] - 2:
+        # Every send path, including all ACK-triggered retries, uses this gate.
+        if self.closing or now >= self.stop_time:
+            self.counts['blocked_closing_submissions'] += 1
+            return
+        if not self.fresh(now):
+            self.counts['blocked_stale_submissions'] += 1
+            return
+        qty = self.config['order_lots']
+        if side * self.local_position + qty > self.config['inventory_limit_lots'] - self.config['local_risk_buffer_lots']:
             return
         self.oid += 1
-        order = Order(self.oid, side, price)
+        order = Order(self.oid, side, price, quantity=qty)
         self.orders[side] = order
         self.counts['submitted'] += 1
         schedule(now + self.delay, 'entry', self, order)
 
     def decision(self, now, closing, schedule):
-        fresh = self.observed is not None and 0 <= now-self.observed[3] <= self.config['max_book_age_ms']*1000
+        self.closing = self.closing or closing or now >= self.stop_time
+        fresh = self.fresh(now)
         if not fresh:
             self.counts['stale_decisions'] += 1
-        if fresh and not closing:
-            bid, ask, obi, _ = self.observed
+        if fresh and not self.closing:
+            bid, ask, obi = self.observed.bid, self.observed.ask, self.observed.obi
             mid = (bid + ask) / 2
             alpha = self.slope * (obi-self.mean) if self.skew else 0.
             shift = float(np.clip(mid*alpha/10000, -self.config['max_obi_skew_ticks'], self.config['max_obi_skew_ticks']))
@@ -102,29 +164,36 @@ class Bot:
                 order.ahead = self.config['queue_ahead_multiplier'] * quantities.get(order.price, 0)
                 schedule(now+self.delay, 'accepted', self, order)
         elif kind == 'accepted':
-            if self.orders[order.side] is order and order.active:
+            # Client status must not inspect an unacknowledged venue fill.
+            if self.orders[order.side] is order and order.status == 'pending':
                 order.status = 'resting'
         elif kind == 'cancel':
             order.active = False
             schedule(now+self.delay, 'cancelled', self, order)
         elif kind in ('cancelled', 'rejected', 'filled'):
             if kind == 'filled':
-                self.local_position += order.side
+                order, filled_quantity = order
+                self.local_position += order.side * filled_quantity
+                order.client_remaining -= filled_quantity
+                if order.client_remaining > 0:
+                    return
             if self.orders[order.side] is order:
                 self.orders[order.side] = None
                 self.submit(order.side, now, schedule)
 
     def trade(self, now, price, quantity, side, mid2, schedule):
         order = self.orders[-side]
-        if order is not None and fifo_trade(order, now, price, quantity, side):
-            self.position += order.side
-            self.cash -= order.side*order.price
-            self.maker_notional += order.price
-            self.fills.append((now, order.side, order.price, mid2, 'maker', order.oid))
+        take = fifo_trade(order, now, price, quantity, side) if order is not None else 0
+        if take:
+            self.position += order.side * take
+            self.cash -= order.side * order.price * take
+            self.maker_notional += order.price * take
+            self.counts['maker_fill_lots'] += take
+            self.fills.append((now, order.side*take, order.price, mid2, 'maker', order.oid))
             self.counts['max_abs_position_lots'] = max(self.counts['max_abs_position_lots'], abs(self.position))
             if abs(self.position) > self.config['inventory_limit_lots']:
                 raise RuntimeError('Inventory risk invariant violated')
-            schedule(now+self.delay, 'filled', self, order)
+            schedule(now+self.delay, 'filled', self, (order, take))
 
     def flatten(self, now, book):
         if any(o is not None and o.active for o in self.orders.values()):
@@ -169,6 +238,7 @@ def matching_trades(record, cache):
 
 
 def replay_day(day, manifest, config, coefficients, output):
+    validate_config(config)
     records = {(r['date'], r['kind']): r for r in manifest['files'] if r['venue']=='bybit'}
     trades = matching_trades(records[day,'trades'], Path('data/cache'))
     record = records[day,'orderbook']; validate_record(record)
@@ -182,6 +252,8 @@ def replay_day(day, manifest, config, coefficients, output):
     shadow = Bot(10, True, coefficients['slope'], coefficients['mean'], config)
     shadow.name = 'determinism_shadow'
     bots.append(shadow)
+    for bot in bots:
+        bot.stop_time = stop
     book = IntegerL2Book(coverage_policy='bybit_native_window')
     heap, serial = [], 0
     def schedule(t, kind, bot, value):
@@ -196,13 +268,6 @@ def replay_day(day, manifest, config, coefficients, output):
         tt = int(trades['t'][trade_i]) if trade_i < len(trades['t']) else 2**63-1
         ht = heap[0][0] if heap else 2**63-1
         now = min(bt, tt, ht, timer, terminal)
-        if now == terminal:
-            if not book.healthy or terminal-last_book_time > config['max_book_age_ms']*1000:
-                raise RuntimeError('Unhealthy terminal book; no liquidation price invented')
-            for bot in bots:
-                bot.flatten(now, book)
-                bot.curve.append((now, bot.cash, 0, bot.maker_notional, bot.taker_notional, bot.funding_stress))
-            break
         # Adversarial ties: public trades, book event, timer decisions, then own
         # messages. A same-time trade can fill before a cancellation, never after
         # a newly arriving order. Same-time feed arrival is not decision-visible.
@@ -219,11 +284,13 @@ def replay_day(day, manifest, config, coefficients, output):
             if observation is None or not observation.valid:
                 raise RuntimeError('Invalid source book; no partial-day selection allowed')
             last_book_time = bt
-            payload = (book.bid_prices[-1], book.ask_prices[0], observation.obi5, observation.ts_ms*1000)
             for bot in bots:
-                schedule(observation.ts_ms*1000+bot.delay, 'feed', bot, payload)
+                arrival = observation.ts_ms*1000+bot.delay
+                payload = FeedObservation(book.bid_prices[-1], book.ask_prices[0], observation.obi5,
+                                          observation.ts_ms*1000, bt, arrival)
+                schedule(arrival, 'feed', bot, payload)
             next_book = next(stream, None)
-        elif timer == now:
+        elif timer == now and now < terminal:
             for bot in bots:
                 bot.decision(now, now >= stop, schedule)
                 if (now-start) % 28800000000 == 0:
@@ -232,12 +299,24 @@ def replay_day(day, manifest, config, coefficients, output):
                     mid2 = book.bid_prices[-1]+book.ask_prices[0]
                     bot.curve.append((now, bot.cash, bot.position*mid2/2, bot.maker_notional, bot.taker_notional, bot.funding_stress))
             timer += config['decision_interval_ms']*1000
-        else:
+        elif ht == now:
             _, _, kind, bot, value = heapq.heappop(heap)
             if kind == 'feed':
                 bot.observed = value
             else:
                 bot.event(kind, now, value, book, schedule)
+        else:
+            # Inclusive terminal: all public events and queued own messages at T
+            # have drained in the normal priority order before this liquidation.
+            if now != terminal:
+                raise RuntimeError('Unexpected event boundary')
+            if not book.healthy or terminal-last_book_time > config['max_matching_age_ms']*1000:
+                raise RuntimeError('Unhealthy terminal book; no liquidation price invented')
+            for bot in bots:
+                bot.closing = True
+                bot.flatten(now, book)
+                bot.curve.append((now, bot.cash, 0, bot.maker_notional, bot.taker_notional, bot.funding_stress))
+            break
     # Future marks are bookkeeping only, unavailable to strategy/queue execution.
     source = dict(np.load(f'data/cache/bybit_book_{day}.npz'))
     marks_t = source['cts_ms']*1000
@@ -253,6 +332,8 @@ def replay_day(day, manifest, config, coefficients, output):
         fills = pd.DataFrame(bot.fills, columns=['t_us','signed_lots','price_ticks','mid2_fill','liquidity','order_id'])
         horizon = np.minimum(fills.t_us.to_numpy()+1000000, terminal)
         indices = np.searchsorted(marks_t, horizon, side='right')-1
+        if (indices < 0).any():
+            raise RuntimeError('Missing past markout observation')
         fills['mid2_markout'] = marks_mid2[indices]
         fills['spread_usdt'] = fills.signed_lots*(fills.mid2_fill-2*fills.price_ticks)/20000
         fills['adverse_cost_usdt'] = -fills.signed_lots*(fills.mid2_markout-fills.mid2_fill)/20000
@@ -284,14 +365,19 @@ def replay_day(day, manifest, config, coefficients, output):
 
 
 def main():
-    config_path=Path('research/sprint3_protocol.json')
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--protocol', type=Path, default=Path('research/sprint3_protocol.json'))
+    parser.add_argument('--output', type=Path, default=Path('results/sprint3'))
+    args = parser.parse_args()
+    config_path=args.protocol
     config=json.loads(config_path.read_text())
-    if config['order_lots'] != 1:
-        raise ValueError('This baseline explicitly supports one-lot orders')
+    validate_config(config)
     manifest=json.loads(Path('data/manifest.json').read_text())
     coeff=pd.read_csv('results/sprint2/coefficients.csv')
     coeff=coeff[(coeff.model=='obi5')&(coeff.horizon_ms==1000)&(coeff.feature=='obi5')]
-    output=Path('results/sprint3');output.mkdir(parents=True,exist_ok=True)
+    output=args.output;output.mkdir(parents=True,exist_ok=True)
+    if (output/'daily_metrics.csv').exists() or (output/'run_metadata.json').exists():
+        raise ValueError('Refusing to overwrite an existing replay; use a new output directory')
     rows=[]
     for day in config['oos_days']:
         row=coeff[coeff.fold.str.endswith('->'+day)].iloc[0]
@@ -300,8 +386,11 @@ def main():
         print('Replaying',day,flush=True)
         rows.extend(replay_day(day,manifest,config,{'slope':row.coefficient_per_train_sd/row.train_scale,'mean':row.train_mean},output))
         pd.DataFrame(rows).to_csv(output/'daily_metrics.csv',index=False)
-    files=[config_path,Path(__file__),Path('data/manifest.json'),Path('results/sprint2/coefficients.csv')]
-    metadata={'input_sha256':{str(p):fingerprint(p) for p in files},'deterministic':True,'prediction_refit':False,'downloaded_data':False,'limitations':config['limitations']}
+    files=[config_path,Path(__file__),Path('research/orderbook.py'),Path('research/prepare.py'),
+           Path('tests_python/test_backtest.py'),Path('data/manifest.json'),Path('results/sprint2/coefficients.csv')]
+    metadata={'input_sha256':{str(p):fingerprint(p) for p in files},
+              'protocol_path': str(config_path), 'freeze_commit': subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+              'deterministic':True,'prediction_refit':False,'downloaded_data':False,'limitations':config['limitations']}
     (output/'run_metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
 
 
