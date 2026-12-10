@@ -2,6 +2,82 @@
 
 Updated: 2026-12-10 (Europe/Berlin). Engineering baseline audit: `66d0baa`.
 
+## Sprint 3 complete: conditional deterministic execution baseline
+
+Protocol and Python replay engine were committed as `a06100b` before the first
+real PnL run. Existing Bybit BTCUSDT L2/trades for 2024-01-09..11 were replayed
+without downloading data or refitting Sprint 2 coefficients. Baseline inventory
+quotes and OBI5-only passive skew were evaluated at 5/10/15 ms **per component**
+(publication-to-observation, entry, cancellation and response), with five maker
+fees: 2, 0, -0.2, -0.35 and -0.5 bp per fill. Fees reprice identical executions.
+This gives 90 daily and 30 aggregate scenarios on previously inspected research
+days; it is not a new independent strategy holdout.
+
+Orders are one lot (0.001 BTC), one per side, with a 10-lot inventory limit and
+two-lot local headroom. FIFO starts behind 2x displayed depth; only exact-price
+opposite-aggressor trades advance it. Cancellations do not advance the queue,
+activation-time fills are excluded, and fills can race delayed cancellations.
+Post-only checks use the reconstructed venue book on arrival. Feed older than
+500 ms gates decisions; source integrity failures abort the whole replay.
+Quote interval 200 ms, half-width/skew cap 5 ticks, inventory penalty 1 tick/lot.
+Prices, quantities and cash principal are integers. No live gateway is added.
+
+Three-day OBI5-skew net USDT, including the fixed 5.5 bp terminal taker fee and
+separate 1 bp absolute-position funding stress at 08/16 UTC:
+
+| Latency per component | Maker 2 bp | Maker 0 bp | Rebate -0.2 bp | Rebate -0.35 bp | Rebate -0.5 bp |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 ms | -42.481702 | 6.346130 | 11.228913 | 14.891000 | 18.553088 |
+| 10 ms | -32.743332 | 13.285542 | 17.888430 | 21.340595 | 24.792761 |
+| 15 ms | -27.623137 | 15.924299 | 20.279042 | 23.545100 | 26.811158 |
+
+The fixed 10 ms / VIP0 example reconciles as follows (USDT):
+
+| Strategy | Spread | Adverse cost | Inventory drift | Gross | Trading fees | Funding stress | Net |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 6.451900 | 24.970450 | -10.770250 | -29.288800 | 54.046226 | 0.079043 | -83.414070 |
+| OBI5 skew | 6.280100 | 19.981050 | 27.411950 | 13.711000 | 46.384944 | 0.069388 | -32.743332 |
+
+At 10 ms, OBI5 has 4,964 maker fills versus baseline 5,809; observed peak inventory
+is 8 lots for both. OBI5 turnover is 230,791.7698 USDT (23.079177x reference capital
+10,000 USDT). Marked-minute maximum drawdown is 40.118841 USDT at maker 2 bp and
+18.989046 USDT at maker 0 bp. Corresponding descriptive annualized minute-change
+Sharpe/Sortino are -22.002466/-31.399701 and 8.915726/13.505348. Three days and
+minute sampling do not establish stable risk ratios or intraminute drawdown bounds.
+OBI5 loses on Jan10 even at zero maker fees. All fee/delay/baseline results survive;
+the 15 ms outcome is not evidence that added latency improves a live strategy.
+
+Verification: **97 Python tests passed**, including a complete repeated synthetic
+replay with byte-identical output. Independent duplicate 10 ms OBI states match
+fills, equity, cash and counters on all three real days. Every scenario reconciles
+`Net = Spread - AdverseCost + InventoryDrift - TradingFees - FundingStress`;
+daily positions start/end flat. Per-fill 1 s markouts are computed after replay,
+never accessed by quoting. No C++ source changed; prior C++ build/latency figures
+below are historical and were not rerun in this sprint.
+
+Independent saved-ledger reconciliation checked 18 execution ledgers containing
+32,620 fills (maker plus terminal taker); maximum cash/fee/attribution/turnover
+residual is 1.4552e-11 USDT and global peak inventory 8 lots. The frozen engine
+still matches `a06100b` byte-for-byte; source, cache and output hashes are retained.
+
+Evidence: [report](results/sprint3/report.md), [aggregate metrics](results/sprint3/aggregate_metrics.csv),
+[daily metrics](results/sprint3/daily_metrics.csv), [verification](results/sprint3/verification.json),
+[protocol](research/sprint3_protocol.json) and [execution contract](research/SPRINT3.md).
+Per-fill attribution and minute equity paths are archived in results/sprint3.
+
+Disposition: restrictive L2 FIFO and constant delays are assumptions, not observed
+individual queue position or physical receipt order. The 100 ms archive cannot
+resolve true arrival depth at 5-15 ms. Historical account fees/filters/funding,
+market impact, request throttling and private-stream recovery remain unverified.
+Funding is an explicit scenario, not historical reconstruction or a proven bound.
+No standalone processing-time delay is modeled. S2-004 archival timestamp limits
+remain accepted; Sprint 4 synchronized receive/decision/send/ack capture and new
+independent periods are the empirical gate. Retail maker 2 bp is negative at all
+three delays; conditional zero-fee/rebate gains do not establish deployable edge.
+
+The sections below preserve earlier Sprint 2/Sprint 1 evidence and their original
+pre-execution findings; this section supersedes their forward-looking Sprint 3 status.
+
 ## Methodology amendment (2026-12-10; no data download/refit)
 
 Verification: 91 Python tests passed, including explicit Bartlett/day-gap covariance, weighted loss ratios, correlated-null coverage and exact two-leg fee thresholds. No C++ source changed.

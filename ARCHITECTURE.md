@@ -1,10 +1,12 @@
 # Architecture
 
-Updated: 2026-12-09. The Sprint 1 core is preserved and now integrated with an
+Updated: 2026-12-10. The Sprint 1 core is preserved and now integrated with an
 owner-driven recovery and quote-authorization layer. Session/generation handling,
 terminal loss, freshness and finite snapshot coverage are enforced by this layer.
-Live HTTP/WebSocket I/O, strategy, execution simulation and profitability remain future
-work. `AUDIT_LOG.md` records current finding status and verification evidence.
+Sprint 2 supplies historical prediction research; Sprint 3 adds an offline Python
+OBI5 maker execution simulator. Live HTTP/WebSocket I/O, production C++ quoting
+and demonstrated deployable profitability remain future work. `AUDIT_LOG.md`
+records current finding status and verification evidence.
 
 Alignment isolates cursors, not all adjacent payload slots. Loaded/default-capacity
 latency and whole-pipeline allocator coverage remain validation limits. Historical
@@ -41,9 +43,21 @@ results/sprint1/     Raw repetitions, environment and validation logs
 CMakeLists.txt       Strict C++20 build and separate sanitizer modes
 ```
 
-Future modules will separate feed adapters, causal features, quoting, risk,
+Future production modules will separate feed adapters, causal features, quoting, risk,
 gateway, deterministic replay, execution assumptions, and accounting. They are
 not implemented directories or claimed capabilities in Sprint 1.
+
+Offline research modules added subsequently:
+
+```text
+research/backtest.py          Integer event replay, local/venue OMS state, FIFO and cash
+research/sprint3_protocol.json Frozen strategy/execution/fee assumptions before PnL
+research/backtest_report.py   Aggregate fee repricing, risk metrics, comparison and plots
+research/backtest_verify.py   Independent saved-ledger reconciliation and fingerprints
+research/SPRINT3.md           Execution, ordering and attribution contract
+tests_python/test_backtest.py FIFO/races/post-only/flatten/determinism regressions
+results/sprint3/              Fills, minute equity, daily/aggregate attribution and evidence
+```
 
 The future strategy produces quoting intent; OMS owns order lifecycle; risk checks
 orders before the gateway. Multiple venue/network producers require one SPSC per
@@ -401,3 +415,83 @@ accepted limit; simulation does not establish true receipt order. Sprint 4 live
 receive/decision/send/ack capture and clock uncertainty provide the empirical
 closure gate. Fee-screen implementation is not proof of net economic value;
 HAC correction is not proof of nominal calibration with only three OOS days.
+
+## Sprint 3 implemented offline execution architecture
+
+This section supersedes earlier forward-looking statements about unimplemented
+execution/PnL. It is an offline Python research engine, separate from the C++20
+hot path. No production C++ matching engine or complete calibrated
+Avellaneda-Stoikov arrival/volatility model is claimed.
+
+```mermaid
+flowchart LR
+  A[Existing Bybit L2 with cts and ts] --> C[Deterministic event merge]
+  B[Existing trades with execution microseconds] --> C
+  C --> D[Venue book and exact-price FIFO]
+  C --> E[Delayed local observation and fill acknowledgements]
+  F[Prior-day OBI5 coefficients] --> G[200 ms inventory-aware quote intent]
+  E --> G
+  G --> H[Entry and cancel in-flight events]
+  H --> D
+  D --> I[Integer cash, position and execution ledger]
+  I --> J[Post-replay markout attribution and fee repricing]
+  J --> K[Daily and aggregate PnL, minute equity, risk and reports]
+```
+
+Venue book events use matching-engine `cts`; observations arrive at publication
+`ts` plus assumed feed delay. Trades preserve exact decimal microseconds. Ties
+process trades, book messages, decisions, then own messages. Own orders never
+fill from activation-time trades, while delayed cancels remain exposed. Accepted,
+rejected, cancelled and filled acknowledgements update local state after response
+delay; stale acknowledgements cannot remove replacement order IDs. Parameters
+5/10/15 ms apply separately to feed, entry, cancellation and response. Strategy
+computation time is zero, with decisions every 200 ms; these are neither measured
+latencies nor a total roundtrip budget. No cross-exchange signal is traded in this
+sprint because Sprint 2 did not confirm its incremental value.
+
+Prices use 0.1 USDT ticks, quantities 0.001 BTC lots, principal 0.0001 USDT units.
+Only forecast conversion, fees and reporting use floating point. Each side has
+one one-lot order. With prior-day OBI slope beta and training mean mu:
+`alpha_bp = beta * (OBI5 - mu)`,
+`skew_ticks = clip(mid_ticks * alpha_bp / 10000, -5, 5)`,
+`reservation_ticks = mid_ticks + skew_ticks - local_position_lots`.
+Quotes use a five-tick half-width, integer floor/ceil and passive observed-BBO
+clamps. The baseline uses zero alpha and identical inventory control. No taker
+entry is allowed. Ten-lot risk cap, two-lot local headroom and an actual-inventory
+assertion bound delayed-state exposure. Observations older than 500 ms gate
+new decisions and request cancellation. Invalid venue book sequences abort a
+whole run; stale terminal books abort rather than inventing liquidation prices.
+
+At entry the FIFO proxy seeds 2x visible quantity ahead; only exact-price
+opposite-aggressor trades reduce it. Cancellations/deletions never advance the
+queue, and trade-through fills are excluded. The one-lot own order fills only
+when residual trade volume remains after queue depletion. Historical market
+state is not altered by the simulated order. The 100 ms book cadence prevents
+knowing actual depth at arrival: restrictive fill probability is not a guaranteed
+PnL lower bound. Rate limits, impact and private-stream recovery are unmodeled.
+
+Stop quoting one second before UTC end; after delayed cancels, flatten 100 ms
+before end by walking reconstructed depth. Daily positions start/end flat.
+Maker tariffs 2/0/-0.2/-0.35/-0.5 bp reprice identical fills; terminal taker fee is
+fixed 5.5 bp for every scenario. Funding is a separate 1 bp charge on absolute
+inventory notional at 08/16 UTC, not verified historical funding or a worst-case
+bound. Historical filters and account-specific entitlements remain open.
+
+Attribution uses signed fill vintages q, price p, recorded fill mid m and 1 s
+markout mid m_h (clipped at terminal):
+`spread = q*(m-p)`, `adverse_cost = -q*(m_h-m)`,
+`inventory_drift = q*(terminal_mid-m_h)`.
+Thus `gross = spread - adverse_cost + inventory_drift`, and
+`net = gross - trading_fees - funding_stress`. Distinct-fill vintages superpose
+linearly; overlapping markouts are not separately charged twice to inventory.
+Markouts are read after simulation and never influence quoting or fills. Daily
+flat cash is the independent accounting target. Save fee-only net separately.
+
+The frozen `a06100b` engine replays three previously inspected OOS days with
+prior-day coefficients, without refitting. This is strategy development rather
+than an independent strategy holdout. A duplicate 10 ms OBI state must reproduce
+actual fills/equity/cash/counters each real day; a complete synthetic replay checks
+byte-identical repeated outputs. Every scenario checks attribution against cash.
+Minute equity paths support descriptive drawdown/turnover/annualized ratios;
+three days, irregular terminal sampling and intraminute moves limit inference.
+Independent periods and Sprint 4 receive/decision/send/ack capture remain required.

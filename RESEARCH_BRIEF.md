@@ -1,134 +1,125 @@
 # Research Brief
 
-Updated: 2026-12-09. Sprint 2: engineering core plus real-data prediction study.
-No live trading, execution PnL or profitability result.
+Updated: 2026-12-10. Offline C++20 engineering core, archival prediction research
+and a deterministic Python maker replay. No live trading or demonstrated
+independent, deployable edge. No private-firm architecture/strategy is attributed.
 
 ## Question and implemented evidence
 
-Can local depth and cross-venue information improve inventory-aware passive
-quoting after realistic execution costs? Sprint 1 supplies a C++20 int64,
-fixed-capacity, transactional L2/SPSC/recovery core. Sprint 2 tests whether the
-proposed signals predict recorded future mid changes before building execution.
-No private Quadrature architecture or strategy is attributed.
+Does local depth information improve inventory-aware passive quoting after
+modeled queue, latency and fee costs? Sprint 1 implements fixed-capacity integer
+L2/SPSC and guarded recovery/coverage. Sprint 2 evaluates OBI, VPIN-like toxicity
+and cross-venue information. Sprint 3 compares inventory-only quotes with OBI5
+reservation-price skew on the same inspected historical periods.
 
-Engineering baseline: 61 cases / 1,279,873 assertions previously passed in release,
-ASan/fatal-UBSan and TSan. P1 recovery/loss/coverage guards are addressed. The C++
-code and prior latency were unchanged in Sprint 2; allocation/loaded-queue evidence
-gaps remain documented. Python research has 86 passed tests and independent
-arithmetic/provenance checks, not formal verification or external market validation.
+Historical C++ release/ASan/fatal-UBSan/TSan: 61 cases / 1,279,873 assertions passed.
+C++ source and archived latency were unchanged in Sprints 2/3. Current Python
+suite: 97 tests passed. No benchmark or test proves exhaustive correctness.
 
-## Real dataset and locked design
+## Data, prediction and causality
 
-Four daily BTCUSDT perpetual archives, 2024-01-08..11: Bybit native orderbook500
-snapshots/deltas plus trades; Binance USD-M BBO plus trades. All 16 files verified
-(2,892,998,014 bytes): 3.456M Bybit L2 messages, 11.197M Bybit trades, 102.775M
-Binance BBO updates and 27.607M Binance trades. Binance official hashes and all
-stream CRC checks passed. Historical L2 publication cadence is median 100 ms / p99 104 ms.
-Long gaps and source-day boundary offsets are masked, not interpolated.
+Four BTCUSDT perpetual days, 2024-01-08..11: Bybit native orderbook500/trades and
+Binance USD-M BBO/trades, 16 verified archives (2,892,998,014 compressed bytes).
+Binance BBO is not full L2. Bybit L2 publication median is 100 ms / p99 104 ms;
+long gaps and source-day offsets constrain availability. Native top-500 research
+coverage differs explicitly from generic C++ finite-snapshot coverage.
 
-The native subscribed-depth research contract is explicit and distinct from
-unchanged generic C++ finite-snapshot coverage. Exact 500-level continuity checks
-corroborate the venue contract; they alone do not prove upstream prefix truth.
-Protocol and source were committed as `97771e9` before the first real OOS fit.
+Prediction protocol/code `97771e9` preceded the first OOS fit: Jan08 -> Jan09;
+Jan08-09 -> Jan10; Jan08-10 -> Jan11. Past-asof features, prior-day scaling/ridge,
+maximum-1s label purge; 50 ms grid, seven horizons and 21 primary comparisons.
+OBI5 weights depth by 1/k. VPIN-like uses completed volume buckets only. Leader
+uses declared availability delays and own-return controls. No observed receive
+clock exists; computational chronology does not establish physical causality.
 
-Expanding train -> test: Jan08 -> Jan09; Jan08-09 -> Jan10; Jan08-10 -> Jan11.
-Grid 50 ms, horizons 10/25/50/100/250/500/1000 ms, maximum 1s purge. Features use strict
-past-asof data; train-only standardization/intercepts/ridge. No OOS selection of
-sign, model, depth, delay or horizon. OBI primary K5 uses weights 1/k. VPIN-like 20
-uses only completed buckets, true aggressor signs and first-hour-frozen volume
-78.498283333333 BTC; calibration is excluded. Its target is absolute return.
-Lead-lag uses leader trailing 100 ms return, assumed 50 ms delay and own-return
-controls, with fixed 0/10/100 ms delay sensitivities. Trades assume 100 ms availability.
+At the fixed 1 s horizon, OBI5 relative MSE reduction is 2.13948% against the
+same-row own-return control; raw IC 0.146907. Post-audit Bartlett Newey-West on
+300 s loss blocks, bandwidth 24, gives a relative-reduction CI [1.2084%,3.0706%]
+and Bonferroni-adjusted equal-MSE normal p=2.3203e-21. These conditional asymptotic
+numbers do not establish three-day/regime certainty: a correlated-null diagnostic
+has 91.6% coverage at nominal 95%. Lead-lag and VPIN incremental value remain
+unconfirmed. MSE improvement is not an executable return or fee budget.
 
-## Results: fixed 1-second horizon
+## Frozen execution baseline
 
-Improvement means relative MSE reduction against the same-row control model,
-`1 - MSE(signal+controls)/MSE(controls)`, not additive total R2 or profit.
-Directional control: own past 100 ms return. VPIN controls: own past absolute 1s
-return plus trade intensity. IC below is the raw signal/target correlation.
+Protocol/engine `a06100b` was committed before the first real PnL. Three inspected
+OOS days use frozen earlier-day OBI coefficients without refitting. This is strategy
+development, not a new independent strategy holdout. Only the centered OBI
+component skews quotes; neither intercept nor own-return alpha is traded.
 
-| Signal | OOS N | Raw IC | MSE reduction | 95% 300s-block CI | Bonferroni p | Positive test days |
-| --- | ---: | ---: | ---: | --- | ---: | ---: |
-| OBI5, signed target | 5,183,361 | 0.146907 | 2.13948% | [1.72675%,2.6852%] | 0.010495 | 3/3 |
-| Leader, assumed 50 ms delay | 5,179,805 | 0.078869 | 0.33956% | [-0.14494%,0.85560%] | 1 | 2/3 |
-| VPIN-like 20, absolute target | 5,183,253 | 0.006253 | -0.06474% | [-0.13394%,0.01290%] | 1 | 0/3 |
+Prices/quantities/cash principal are integer ticks/lots/0.0001 USDT. One 0.001 BTC
+order per side; inventory cap 0.010 BTC with two-lot local headroom. Reservation
+price shifts by bounded +/-5-tick OBI alpha and -1 tick per inventory lot; fixed
+half-width five ticks, decision cadence 200 ms. No taker entry. Stale observations
+close the quote gate; invalid source sequences abort the complete run.
 
-OBI5 passes the fixed criterion at 100/250/500/1000 ms: 4/12 cadence-supported primary
-cells, surviving both 300s and 900s block sensitivities. Its 1s 900s-block CI is
-[1.63096%,2.8608%]. Leader association does not establish incremental predictive
-value after controls/multiplicity. VPIN adds no confirmed value in this sample;
-its model's larger prediction IC is largely attributable to controls, not VPIN.
-The adjusted OBI p-value hits the 2000-draw bootstrap resolution floor.
+5/10/15 ms apply separately to feed observation, entry, cancellation and response.
+Post-only orders are checked at venue arrival. FIFO seeds 2x visible arrival depth;
+only exact-price opposite trades reduce queue ahead. No cancellation advancement,
+trade-through or activation-tie fills. In-flight cancels can lose races to trades;
+local inventory learns executions only through delayed acknowledgements. Daily
+positions flatten by walking depth before UTC end with a fixed 5.5 bp taker fee.
 
-Independent audit (2026-12-09): all 6,839,997 OBI5/1s alignments matched a separate
-pandas backward-asof check; UTC purge and nine primary 1s train-only fits passed.
-Point metrics reproduce. However, consecutive mean paired-loss correlations are
-0.50-0.74 at 300s and 0.55-0.83 at 900s, leaving nominal uncertainty calibration
-unresolved. Agreement at both block scales is not independent regime validation.
+Five maker fees reprice identical executions. Funding stress charges 1 bp on
+absolute position notional at 08/16 UTC; it is not historical funding or a proven
+bound. Historical account entitlement/filters, impact, request throttling and
+private-stream recovery remain unverified. A 100 ms L2 archive cannot establish
+true arrival queue position at 5-15 ms; restrictive fills are not a PnL lower bound.
 
-Economic scale: full/control RMSE is 1.689421/1.707788bp. The decrease is
-0.018368bp (1.07552%), approximately 0.85 reference ticks at median price
-46,435.95 USDT and 0.1-USDT tick. It is an error reduction, not profit. Full-model
-absolute predictions have median/p99 0.240293/0.374576bp. Current published Bybit
-base VIP0 fees are maker/taker 2/5.5bp per fill; illustrative cycle fees are
-4/7.5/11bp. Historical/account-specific fees, instrument filters, spread capture
-and conservative fill/latency accounting are not frozen or tested. References
-and reproduction: `results/sprint2_audit_2026-12-09/`; findings: `AUDIT_LOG.md`.
+## Three-day modeled results
 
-![OOS relative MSE improvement and block intervals](results/sprint2/oos_incremental_r2.png)
+Net OBI5 USDT after trading fees and the declared funding stress:
 
-Full evidence: [report](results/sprint2/report.md),
-[data quality](results/sprint2/data_quality.md), [folds](results/sprint2/fold_metrics.csv),
-[900s sensitivity](results/sprint2/robustness_900s.csv), and hashed protocol/coefficients/
-block errors in results/sprint2. All 189 fold / 63 pooled / 21 robustness rows were
-independently reconciled. This is arithmetic review, not external replication.
+| Latency per component | Maker 2 bp | Maker 0 bp | Rebate -0.5 bp |
+| ---: | ---: | ---: | ---: |
+| 5 ms | -42.481702 | 6.346130 | 18.553088 |
+| 10 ms | -32.743332 | 13.285542 | 24.792761 |
+| 15 ms | -27.623137 | 15.924299 | 26.811158 |
 
-## Interpretation and next experiment
+All 90 daily/30 aggregate scenarios are retained; intermediate rebates -0.2/-0.35 bp
+are in the report. At fixed 10 ms/2 bp, baseline loses 83.414070 USDT versus OBI5
+32.743332 USDT. OBI5 has 4,964 maker fills, peak inventory 0.008 BTC, turnover
+230,791.7698 USDT and minute-marked maximum drawdown 40.118841 USDT on reference
+capital 10,000 USDT. Jan10 OBI5 loses even at zero maker fees. The larger modeled
+PnL at 15 ms is not evidence that added live latency helps.
 
-Only three OOS days: the millions of overlapping anchors are not independent.
-Inference is conditional on these observed day paths; longer dependence/regime
-uncertainty remains. Pooled OOS OBI10ms labels are 97.830699% zero (Jan11:
-93.493892%; Jan09/10: about 99.999%), so
-10/25/50ms cells are held-feed diagnostics and cannot demonstrate actionable
-subcadence alpha. Exchange publication/execution timestamps and declared delays
-exclude computational future features under that model; absent observer receipt
-timestamps/clock synchronization, physical cross-venue causality is not proven.
+Per-fill vintage attribution reconciles to cash for every scenario:
+`Net = Spread - AdverseCost + InventoryDrift - TradingFees - FundingStress`.
+At fixed 10 ms/2 bp for OBI5 (USDT):
+`6.280100 - 19.981050 + 27.411950 - 46.384944 - 0.069388 = -32.743332`.
+Signed per-fill 1 s markouts and terminal drift telescope by linear exposure
+superposition; future markouts never influence quoting. Daily positions start/end
+flat. All fills and minute-equity paths are retained. Duplicate 10 ms real replay
+states match fills/equity/cash/counters each day; repeated synthetic replay is
+byte-identical. Three-day annualized minute ratios are descriptive only.
 
-Next: freeze this OBI baseline for new independent periods and collect synchronized
-receipt-time feeds. Then add conservative queue/fill/latency/fee/funding simulation
-and inventory-aware quoting. Net PnL, Sharpe, Sortino, drawdown, turnover and
-spread/adverse-selection/inventory/fee attribution remain unmeasured. Attribution
-must reconcile cash-plus-marked-position wealth without double-counting markouts.
+![Fee and latency sensitivity](results/sprint3/fee_latency_pnl.png)
 
-## Questions for expert feedback
+[Execution report](results/sprint3/report.md), [metrics](results/sprint3/aggregate_metrics.csv),
+[verification](results/sprint3/verification.json), [protocol](research/sprint3_protocol.json),
+[prediction report](results/sprint2/report.md), [audit](AUDIT_LOG.md).
 
-1. What falsification tests and independent regimes should precede treating this
-   OBI association as useful for queue-aware quote placement?
-2. How should synchronized receipt-time capture distinguish true cross-venue
-   information leadership from publication batching, clock error and transport lag?
-3. What dependence blocks or day-level validation would you require for persistent
-   flow-toxicity features when the available sample contains only three test days?
-4. Which conservative L2 queue/fill assumptions would make an execution improvement
-   credible after fees, funding, cancellation races and market impact?
-5. How should forecast horizon and inventory-risk controls interact while preserving
-   a nonoverlapping, fully reconciled PnL attribution?
+## Next evidence gate and expert questions
 
-## Source contracts
+Freeze this strategy for new independent periods and capture synchronized
+receive/decision/send/ack timestamps with clock uncertainty in Sprint 4. Calibrate
+queue/fill/request mechanics and historical funding/fees before any executable-edge
+claim. Do not select a fee tier, delay or quote parameter from this three-day table.
 
-[Bybit feed](https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook),
-[official reconstruction](https://github.com/bybit-exchange/pybit/blob/master/pybit/_websocket_stream.py),
-[Binance archive](https://github.com/binance/binance-public-data/blob/master/README.md).
-Earlier research references and model assumptions remain in docs/RESEARCH.md and
-research/README.md. Public source descriptions are not private-firm evidence.
+1. Which independent regimes and falsification tests should precede treating this
+   OBI improvement as a queue-aware quoting edge?
+2. How should receive-time instrumentation distinguish physical information lead
+   from source batching, clock error and transport latency?
+3. What live fill-conditioned evidence would validate the restrictive L2 FIFO
+   assumption, including missed favorable fills and cancellation races?
+4. Which attribution convention best separates adverse selection from inventory
+   drift while preserving exact cash/marked-wealth reconciliation?
+5. How should a calibrated arrival/volatility inventory model, exchange throttles
+   and fee/funding entitlements change the next frozen experiment?
 
-## 2026-12-10 methodology disposition
+## Public model references
 
-See results/sprint2/report.md for post-audit Newey-West serial-dependence inference
-and dated fee-only break-even scenarios. Frozen forecasts are unchanged. OBI5 is
-reserved exclusively for market-making quote skew, not taker-entry signals.
-Sprint 3 prespecifies 5/10/15ms availability/processing simulations and conservative
-fill/cancel/fee scenarios. Missing historical observer timestamps remain an
-accepted limit; simulation does not establish true receipt order. Sprint 4 live
-receive/decision/send/ack capture and clock uncertainty provide the empirical
-closure gate. Fee-screen implementation is not proof of net economic value;
-HAC correction is not proof of nominal calibration with only three OOS days.
+[Bybit book contract](https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook),
+[replay/queue limitations](https://hftbacktest.readthedocs.io/en/latest/order_fill.html),
+[latency components](https://hftbacktest.readthedocs.io/en/latest/latency_models.html).
+Fee references and their 2026-12-10 scenario date are preserved in
+results/sprint2/fee_scenarios.json; they do not certify January 2024 terms.

@@ -5,7 +5,7 @@ experiment. The fixed-point L2/SPSC core now has a guarded feed integration:
 generation-aware loss handling, bounded snapshot recovery, freshness checks and
 enforced decision-depth coverage. Deterministic tests and release microbenchmarks
 exercise these contracts. No live HTTP/WebSocket client, trading gateway,
-execution simulator or demonstrated alpha exists yet.
+or demonstrated deployable alpha exists yet.
 
 Sprint 2 adds real BTCUSDT archive research on Bybit/Binance for four consecutive
 days, with past-only features, purged expanding-window OOS evaluation and locked
@@ -13,6 +13,26 @@ model choices. See [research reproduction](research/README.md),
 [actual results](results/sprint2/report.md) and [data quality](results/sprint2/data_quality.md).
 The recorded L2 feed is about 100 ms cadence; subcadence labels and unavailable
 observer receive times limit interpretation. Prediction evidence is not PnL.
+
+Sprint 3 adds a deterministic offline Python maker replay with integer principal,
+OBI5 quote skew, delayed order lifecycle, a restrictive L2 FIFO proxy and five
+maker-fee scenarios. Three previously studied days were replayed at 5/10/15 ms
+per latency component. Retail 2 bp maker fees produce losses at every delay;
+zero-fee/rebate results are conditional on uncalibrated execution assumptions.
+See [execution contract](research/SPRINT3.md) and [PnL report](results/sprint3/report.md).
+
+```sh
+.venv/bin/python -m pytest tests_python -q
+.venv/bin/python -m research.backtest
+MPLCONFIGDIR=data/cache/matplotlib .venv/bin/python -m research.backtest_report
+.venv/bin/python -m research.backtest_verify
+```
+
+The replay uses existing local archives/caches and frozen Sprint 2 coefficients;
+it does not download data. Preserve results/sprint3 before explicitly rerunning,
+because the replay/report commands replace their generated artifacts.
+The verification command reconciles saved ledgers against scenario totals and
+refreshes fingerprints; its recorded unit-test evidence is the archived tests.log.
 
 ## Build and test
 

@@ -9,7 +9,7 @@ No market data download or forecast refit is performed.
 OOS days use their earlier-day OBI5 slopes. This is strategy development on an
 already inspected prediction sample, not new independent strategy validation.
 Fees do not alter the quoting policy: identical fills are repriced across five
-maker tariffs, with a fixed5.5bp emergency terminal-taker scenario.
+maker tariffs, with a fixed 5.5 bp emergency terminal-taker scenario.
 
 ## Event and order model
 
@@ -21,14 +21,14 @@ on its activation timestamp; cancellations in flight remain exposed to fills.
 Order acceptance, fills and cancels affect local state only after acknowledgement.
 Replacements wait for acknowledgement; old acknowledgements cannot clear new IDs.
 
-Each5/10/15ms value applies separately to feed observation, order entry, cancel
+Each 5/10/15 ms value applies separately to feed observation, order entry, cancel
 arrival and response. These are assumed constant latencies, not observed live
 times and not an end-to-end roundtrip. Signal, decisions and pending messages never
 read future markouts. Future prices are used only for attribution after replay.
 
-One0.001BTC order per side; inventory limit0.010BTC and conservative local headroom.
-Every200ms, reservation price = observed mid + bounded OBI component - inventory
-penalty. Half-width5ticks; OBI skew capped5ticks; inventory penalty1tick/lot.
+One 0.001 BTC order per side; inventory limit 0.010 BTC and conservative local headroom.
+Every 200 ms, reservation price = observed mid + bounded OBI component - inventory
+penalty. Half-width 5 ticks; OBI skew capped 5 ticks; inventory penalty 1 tick/lot.
 Orders are clamped passive against the observed BBO and post-only checked again
 at venue arrival. Baseline uses the same inventory logic with zero OBI component.
 No taker entry is allowed. Emergency terminal liquidation is separately priced.
@@ -52,7 +52,7 @@ context: [risk-averse queues](https://hftbacktest.readthedocs.io/en/latest/order
 Stale observations close the quote gate and send delayed cancels; existing orders
 can still fill during cancellation latency. Invalid sequences abort a run, not
 silently select a profitable subperiod. A stale terminal book aborts liquidation.
-Stop quoting1s before UTC end; cancel and flatten100ms before end by walking actual
+Stop quoting 1 s before UTC end; cancel and flatten 100 ms before end by walking actual
 reconstructed depth. Small-order hypothetical fills do not alter historical data.
 
 ## Reconciled attribution
@@ -65,16 +65,28 @@ Markout intervals are per-fill vintages; overlap across distinct fills is exposu
 superposition, not subtracting the same move twice. Terms can offset and depend
 on this convention; a positive spread term alone is not net profit.
 
-Report trading fees/rebates and a separate1bp/8h absolute-inventory funding stress
-at08/16UTC. Funding is not reconstructed historically or asserted a worst-case
+Report trading fees/rebates and a separate 1 bp/8h absolute-inventory funding stress
+at 08/16 UTC. Funding is not reconstructed historically or asserted a worst-case
 bound. Both fee-only net and net after this stress are saved. Exact cash identity
 is checked for every day/strategy/delay/fee scenario.
 
 Equity is sampled each minute plus terminal close; fee scenarios reprice the same
-principal path. Drawdown/turnover and annualized24/7 minute-change Sharpe/Sortino
+principal path. Drawdown/turnover and annualized 24/7 minute-change Sharpe/Sortino
 are descriptive; three days cannot establish stable risk-adjusted performance.
-An independent duplicate10ms OBI state must reproduce actual fills/equity/counters;
+An independent duplicate 10 ms OBI state must reproduce actual fills/equity/counters;
 toy complete replay also verifies byte-identical output on repeated execution.
 
 Run offline: `.venv/bin/python -m research.backtest`.
 Results go to `results/sprint3/`; raw archives/cache remain ignored by Git.
+
+Summarize with `MPLCONFIGDIR=data/cache/matplotlib .venv/bin/python -m research.backtest_report`.
+Independently reconcile saved integer fills, inventory, cash, fees, turnover and
+attribution with `.venv/bin/python -m research.backtest_verify`. This also records
+post-run fingerprints and the existing archived tests.log; it does not rerun tests.
+Generated outputs are replaced on an explicit rerun, so preserve prior evidence first.
+
+Request-rate limits, throttling, impact and private-stream disconnect/recovery are
+not simulated. Rejected orders retry the latest intent after response delay;
+submission/rejection/cancellation counters expose that assumption. Computation
+time is zero apart from the declared feed/order latencies and decision cadence.
+Minute marks can miss intraminute drawdowns and end 100 ms before UTC midnight.

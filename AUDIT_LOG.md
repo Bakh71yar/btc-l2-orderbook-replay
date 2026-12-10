@@ -25,7 +25,36 @@ Priority: **P0** = demonstrated critical corruption/race in supported use;
 **P3** = evidence or tooling hardening. Initial observations below are retained;
 each fixed finding has an explicit resolution/status rather than removing history.
 
-## Fix verification
+## Sprint 3 execution disposition — 2026-12-10
+
+Protocol/engine frozen in `a06100b` before real PnL. Existing Bybit BTCUSDT data
+for Jan09..11 were replayed at 5/10/15 ms per feed/entry/cancel/response component,
+with inventory-only and OBI5-skew policies and five maker fees. No downloads or
+forecast refits. All 90 daily/30 aggregate scenarios are retained, including losses.
+97 Python tests passed; the complete synthetic replay repeats byte-for-byte;
+independent 10 ms OBI states match fills/equity/cash/counters on all three real days.
+PnL identities reconcile and daily positions flatten. C++ source and historical
+latency measurements were unchanged, not rebuilt/rebenchmarked in this sprint.
+
+| ID | Priority / disposition | Evidence and remaining gate |
+| --- | --- | --- |
+| S2-009 / R-001 | P1: modeled economics implemented; deployable edge OPEN | OBI improves versus baseline, but maker 2 bp loses at all delays (-42.481702/-32.743332/-27.623137 USDT). Zero-fee/rebate gains are conditional scenarios; historical entitlement/filters/funding, impact and independent periods remain unverified. |
+| S2-004 / R-003 | P1: archival limitation ACCEPTED; empirical closure OPEN | Explicit 5/10/15 ms modeled availability and order lifecycle are implemented. They cannot reconstruct historical receive order or resolve 100 ms batching. Sprint 4 synchronized receive/decision/send/ack capture and clock uncertainty remain the gate; lead-lag is not traded in Sprint 3. |
+| R-004 / S3-001 | P1: restrictive FIFO implemented; calibration OPEN | Seed 2x visible arrival depth; no cancellation advancement or trade-through fills; activation-time fills excluded. L2 has no individual FIFO and source batching hides arrival depth. Lower fill probability is not a proven PnL bound. Validate against live execution and alternative queue assumptions. |
+| R-005 | Attribution implementation ADDRESSED | Per-fill signed exposure vintages, 1 s markouts and terminal drift telescope to gross cash. Fees and funding stress are separate; all scenarios reconcile. Future markouts are unavailable to strategy execution. Alternative attribution conventions can change components without changing net. |
+| R-007 / S3-002 | P1: venue lifecycle partially modeled; production gate OPEN | Passive arrival checks, delayed cancels/fill acks and inventory bounds implemented. Request throttling, historical instrument filters, private-stream recovery and impact are absent. Retry after rejection can create bursts; counters are retained, not evidence of live feasibility. |
+| S3-003 | P2: independent strategy evaluation OPEN | Previously inspected three-day prediction sample reused for strategy development; prior-day coefficients alone do not make this a new strategy holdout. Freeze strategy and evaluate new periods without selection. Descriptive minute Sharpe/Sortino are not calibrated population estimates. |
+| S3-004 | P2: funding and risk measurement limits OPEN | 1 bp absolute-position funding stress is a scenario, not dated funding or a worst-case bound. Minute marks can miss drawdown; terminal sample is 100 ms before end. Fee-only net and complete fills are retained. |
+| S3-005 | P3: cache provenance strengthened; hardening OPEN | Post-run fingerprints bind actual book markout caches, fresh microsecond-trade caches, raw manifest records and imported sources. Runtime book-cache authenticity remains the broader S2 cache-contract limitation; hashes alone do not prove upstream truth. |
+
+Evidence: [Sprint 3 report](results/sprint3/report.md),
+[verification](results/sprint3/verification.json), [execution contract](research/SPRINT3.md).
+Historical sections below retain their audit-time scope and statuses; this table
+supersedes earlier statements that execution accounting is wholly unimplemented.
+S2 HAC calibration limits and engineering A-005..008 are not closed by this work.
+No observed test result proves live readiness or a guaranteed conservative PnL.
+
+## Historical Sprint 1 fix verification
 
 New production headers: `feed_channel.hpp`, `snapshot_coverage.hpp` and
 `recovering_book.hpp`. Raw L2Book remains a low-level reconstruction primitive;
@@ -574,7 +603,7 @@ a proof about arbitrary obfuscation, binary content or linked external material.
 | R-002 | Live venue integration remains unselected/unimplemented. | Historical research selected Bybit/Binance BTCUSDT Jan08..11 with explicit timestamp/coverage contracts; synchronized live receipt-time and runtime adapter integration remain open. |
 | R-003 | Apparent lead-lag can arise from feed delays or clock differences. | Open: causal receive-time evaluation and latency sensitivity. |
 | R-004 | L2 depth cannot reveal exact individual FIFO position. | Open: conservative fill model, documented uncertainty, alternative assumptions. |
-| R-005 | Adverse selection markouts can overlap inventory drift accounting. | Open: define attribution convention and reconcile to total marked wealth. |
+| R-005 | Adverse selection markouts can overlap inventory drift accounting. | Addressed in Sprint 3: signed fill-vintage convention reconciles to flat cash for every scenario; see current disposition above. |
 | R-006 | OBI and lead-lag may carry redundant information or fit noise. | Open: ablations, walk-forward fitting, stability and turnover checks. |
 | R-007 | Theoretical quote formulas omit important venue mechanics. | Open: account for tick size, queue, latency, limits, and cancellation races. |
 
