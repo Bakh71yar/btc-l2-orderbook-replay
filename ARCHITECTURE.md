@@ -418,6 +418,17 @@ HAC correction is not proof of nominal calibration with only three OOS days.
 
 ## Sprint 3 implemented offline execution architecture
 
+Independent audit of `0a08a21` (2026-12-10) found unresolved differences from the
+intended execution contract: ACK auto-retry does not recheck current freshness,
+and terminal liquidation executes before equal-time public events. The local
+payload carries publication time only, so matching-state age is not bounded by
+the 500ms publication-age gate. A real 3939ms publication-lag delta demonstrates
+that distinction. See S3-006..008 in `AUDIT_LOG.md`; engine/results stay frozen.
+Independent ledger/cache recomputation confirms the current accounting, not
+empirical queue calibration or physical receipt order. The negative maker-fee
+scenarios also need order-size/eligibility compatibility (S3-011): current public
+MM sizing implies 0.01 BTC while the supported replay uses one 0.001-BTC lot.
+
 This section supersedes earlier forward-looking statements about unimplemented
 execution/PnL. It is an offline Python research engine, separate from the C++20
 hot path. No production C++ matching engine or complete calibrated

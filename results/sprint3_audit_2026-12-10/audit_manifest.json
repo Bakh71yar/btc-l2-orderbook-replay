@@ -1,0 +1,23 @@
+{
+  "audit_date": "2026-12-10 Europe/Berlin",
+  "audited_commit": "0a08a21",
+  "frozen_engine": "a06100b",
+  "observed_python_tests": {
+    "command": ".venv/bin/python -m pytest -q tests_python",
+    "passed": 97,
+    "exit_code": 0
+  },
+  "text_precheck": {
+    "files": 10,
+    "candidates": 0,
+    "limits": "Heuristic text scan plus manual review; no proof of absence"
+  },
+  "new_open_findings": {
+    "P1": 1,
+    "P2": 3,
+    "P3": 2
+  },
+  "production_source_modified": false,
+  "original_results_modified": false,
+  "full_raw_replay_rerun": false
+}

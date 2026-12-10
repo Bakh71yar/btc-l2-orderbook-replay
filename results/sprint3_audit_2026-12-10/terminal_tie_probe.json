@@ -1,0 +1,48 @@
+{
+  "book_update_at_terminal_us": 5900000,
+  "expected_new_bid_ticks": 200,
+  "observed_liquidation_books": [
+    {
+      "bot": "baseline_5ms",
+      "terminal_offset_us": 5900000,
+      "best_bid_ticks": 100,
+      "position_before_flatten": 1
+    },
+    {
+      "bot": "obi5_skew_5ms",
+      "terminal_offset_us": 5900000,
+      "best_bid_ticks": 100,
+      "position_before_flatten": 1
+    },
+    {
+      "bot": "baseline_10ms",
+      "terminal_offset_us": 5900000,
+      "best_bid_ticks": 100,
+      "position_before_flatten": 1
+    },
+    {
+      "bot": "obi5_skew_10ms",
+      "terminal_offset_us": 5900000,
+      "best_bid_ticks": 100,
+      "position_before_flatten": 1
+    },
+    {
+      "bot": "baseline_15ms",
+      "terminal_offset_us": 5900000,
+      "best_bid_ticks": 100,
+      "position_before_flatten": 1
+    },
+    {
+      "bot": "obi5_skew_15ms",
+      "terminal_offset_us": 5900000,
+      "best_bid_ticks": 100,
+      "position_before_flatten": 1
+    },
+    {
+      "bot": "determinism_shadow",
+      "terminal_offset_us": 5900000,
+      "best_bid_ticks": 100,
+      "position_before_flatten": 1
+    }
+  ]
+}

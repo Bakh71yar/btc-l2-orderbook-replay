@@ -1,0 +1,18 @@
+{
+  "case": "ack_replacement_after_feed_stale",
+  "observation_publication_us": 0,
+  "last_decision_us": 400000,
+  "fill_us": 501000,
+  "ack_now_us": 511000,
+  "age_us": 511000,
+  "fresh_limit_us": 500000,
+  "local_position": 1,
+  "new_order_events": [
+    [
+      521000,
+      "entry",
+      1,
+      95
+    ]
+  ]
+}

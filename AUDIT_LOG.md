@@ -25,7 +25,192 @@ Priority: **P0** = demonstrated critical corruption/race in supported use;
 **P3** = evidence or tooling hardening. Initial observations below are retained;
 each fixed finding has an explicit resolution/status rather than removing history.
 
-## Sprint 3 execution disposition — 2026-12-10
+## Independent Sprint 3 execution audit — 2026-12-10
+
+Audited commit: `0a08a21`; replay engine still matches frozen `a06100b`.
+Scope: `research/backtest.py`, `backtest_report.py`, `backtest_verify.py`, execution
+tests, protocol/contract, 18 execution ledgers, equity paths and scenario records.
+[Audit evidence](results/sprint3_audit_2026-12-10/README.md) is separate from the
+unchanged original run. Six new OPEN findings: **one P1, three P2, two P3**.
+P1 denotes a blocker for applying the claimed economic scenario; P2 denotes
+execution-contract correctness or temporal-validity risk; P3 is validation or
+configuration hardening. Existing S3-001..005 limitations remain open as recorded
+below; no new P0 or cash/fee conservation defect was demonstrated.
+
+### FIFO
+
+The supported one-lot, one-order-per-side contract is internally consistent:
+exact-price opposite-aggressor trades deplete `ahead`; consuming exactly all
+ahead quantity does not fill the own lot; residual volume fills it once.
+Activation-time trades cannot fill, cancellation in flight can lose to a trade,
+and old acknowledgements cannot clear a replacement ID. Fixed two-lot headroom
+and delayed local inventory are consistent for this restricted model. No
+duplicate fill or in-contract FIFO arithmetic defect was found
+(`backtest.py:29-37,57-68,91-127`; `test_backtest.py:14-68`).
+
+S3-001/P1 remains a **model calibration limit**: twice displayed depth,
+no cancellation advancement, no trade-through fills and no market impact are
+explicit counterfactual assumptions. Reduced fill probability is not a PnL
+lower bound; it may omit adverse fills too. This is disclosed, not a newly found
+implementation error. [Public replay-model guidance](https://hftbacktest.readthedocs.io/en/latest/order_fill.html)
+also distinguishes guessed MBP queue position from actual execution evidence.
+
+### Latency, freshness and event ordering
+
+**S3-006 — P2 / OPEN: ACK-triggered retries bypass the current freshness check.**
+Locations: `research/backtest.py:57-68,70-89,110-115`.
+Freshness is checked only by the 200ms timer. Filled/cancelled/rejected ACKs call
+`submit()` directly; it does not recheck current age or an explicit closing flag.
+Reproducer: publication t=0, fresh decision 400ms, entry/accepted 410/420ms,
+fill 501ms, fill ACK 511ms. The ACK creates a new entry arriving at 521ms although
+the observation is already 511ms old, exceeding the configured 500ms. The next
+timer is 600ms. This is stale-intent reuse, not future-price lookahead.
+
+Required: one send-time eligibility check for every submission/retry, including
+freshness, session-closing state and inventory; regressions for all three ACK
+paths after expiry. If intent deliberately stays valid until the next timer,
+define that weaker contract explicitly instead of a strict 500ms quote gate.
+Effect on saved real PnL has not been measured; no corrected PnL is claimed.
+
+**S3-007 — P2 / OPEN: terminal liquidation preempts equal-time public events.**
+Locations: `research/backtest.py:195-208`.
+The terminal branch runs before normal public-trade/book/own-message tie logic.
+A complete 6s synthetic replay has a long lot and a snapshot exactly at terminal
+5900ms changing best bid from 100 to 200 ticks. `flatten()` uses 100. This differs
+from the advertised public-events-before-own-messages convention and changes
+the exit price. It also makes inclusive terminal markouts and the liquidation
+book follow different boundary conventions in this fixture.
+
+Required: drain the appropriate public events at T before liquidation, or define
+and test a separate strict-left terminal contract consistently for price,
+markouts and cancellation. The three real days have no exact terminal book or
+trade ties, so this counterexample does not demonstrate incorrect saved exit
+prices. Add boundary regressions, not only repeated static-book replay.
+
+**S3-008 — P2 / OPEN: publication freshness does not bound matching-state age.**
+Locations: `research/backtest.py:71,222-224`; `research/sprint3_protocol.json`,
+`max_book_age_ms`.
+The local payload drops `cts`; the age gate uses publication `ts` only. Jan09
+raw line 229408 (cache index 229407) is a genuine delta, not a heartbeat: 37 bid
+and 57 ask updates, cts=1704781349434, ts=1704781353373, publication lag 3939ms.
+At decision 1704781353400000us, publication age is 27ms but matching-state age is
+3966ms. Neighboring real deltas have 95ms and 6ms publication lags.
+
+All 431,990 timer times/day were checked against actual delayed feed arrivals
+with the engine's strict receive-before-timer tie rule. Jan09 has two such
+publication-fresh/matching-stale decision times at each of 5/10/15ms, hence 12
+baseline/skew bot decisions. Jan10/11 have none. The other Jan09 case is
+publication age 428ms versus matching age 523ms. Both occur before closing.
+
+This is not future information: the policy permits old matching state as newly
+published information. If 500ms intentionally constrains publication only, that
+must be the explicit contract; it does not guarantee decision-relevant matching
+freshness. Preserve both timestamps and define/test separate publication,
+matching-state and transport ages. Direct fills in the inspected long-lag window
+were absent; later queue/PnL effects are unmeasured. Source semantics are supported
+by [Bybit's ts/cts definitions](https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook).
+
+### Lookahead
+
+No forward price/markout lookup was found in the supported execution path.
+Venue state advances by cts; the strategy receives only payloads scheduled at
+publication ts plus feed delay. Trades preserve execution microseconds.
+Coefficients are selected from earlier training days, without a forecast refit
+(`backtest.py:195-240,292-301`). Future marks are loaded after the replay loop
+and are used only for attribution (`241-259`). Ties exclude a newly arriving
+order from a simultaneous trade. Physical receipt order, 100ms batching and
+zero computation time remain disclosed assumptions, not empirically closed
+causality claims. S3-006/008 remain temporal-policy findings despite no future
+mark access.
+
+The local `accepted` handler checks shared venue `order.active` (`104-106`) before
+a delayed fill ACK. This couples status/cancel counters to unacknowledged venue
+state. Under the current constant ordered response delays, a resulting cancel
+could only arrive after the fill ACK, so no additional execution/PnL defect was
+demonstrated. Separate venue and client state before adding variable response
+delays; do not treat this fixed-delay review as validation of that extension.
+
+### Fees
+
+Positive maker fees, negative rebates, terminal taker fees and funding-stress
+units reconcile for all 90 daily/30 aggregate scenarios. Principal is in
+0.0001-USDT units; fee = absolute traded notional * bps / 10000. Terminal taker
+uses the explicitly fixed 5.5bp stress, not the maker tariff. Repricing identical
+executions is valid because fees do not feed the frozen quote policy. It is not
+an evaluation of a fee-adaptive strategy. Historical entitlement/filters/funding
+and independent economic validation remain open under S2-010/S3-001..004.
+
+**S3-011 — P1 / OPEN economic applicability: rebate-program sizing conflicts with the one-lot policy.**
+Locations: `research/sprint3_protocol.json`, `order_lots`, `btc_per_lot`,
+`maker_fees_bps`; `research/backtest.py:289-290`.
+The published [Bybit derivatives MM program](https://www.bybit.com/en/help-center/article/Introduction-to-the-Market-Maker-Incentive-Program)
+states that orders should be at least 10x the instrument minimum. The
+[current BTCUSDT instrument response](https://api.bybit.com/v5/market/instruments-info?category=linear&symbol=BTCUSDT)
+gives minOrderQty=0.001 BTC: the published sizing criterion is therefore 0.01 BTC.
+The replay uses 0.001 BTC, one tenth of that criterion, while the three negative
+fee rows reference Group1 MM rebates -0.2/-0.35/-0.5bp. References checked
+2026-12-10; they do not certify January 2024 or private account terms.
+
+These rows remain valid arithmetic what-if repricings, but cannot be treated as
+program-compliant executions without documented exceptional terms. The public
+text mentions notification of noncompliant sizing, not automatic per-fill rebate
+rejection; this audit does not invent an enforcement rule or deny an unknown
+account agreement. Close with applicable documented eligibility/size terms or a
+new frozen compliant-size experiment. Multiplying order quantity by ten needs
+queue, partial-fill and inventory changes: the current engine explicitly supports
+only one lot. Zero-maker Pro scenarios are distinct from this MM sizing finding;
+their account eligibility also remains unverified.
+
+**S3-009 — P3 / OPEN: protocol units and risk-buffer settings are not enforced.**
+Locations: `research/backtest.py:62,159-161,257-270,289-290`.
+Scales 10/1000, cash divisors 10000/20000 and local headroom 2 are literals.
+`price_tick_usdt`, `btc_per_lot` and `local_risk_buffer_lots` can change in JSON
+without changing those calculations; only `order_lots` is rejected if unsupported.
+The frozen 0.1/0.001/two-lot contract is correct. Derive conversions consistently
+or reject incompatible settings before replay; test a mismatched-unit config.
+Do not silently reprice an incompatible scenario as if it used new units.
+
+### PnL attribution and accounting verification
+
+The signed-vintage identity is valid:
+`q*(m-p) + q*(m_h-m) + q*(m_T-m_h) = q*(m_T-p)`.
+Because daily summed q is zero, aggregate gross equals -sum(q*p), or terminal
+cash. Distinct fill vintages superpose; no duplicated net charge for overlapping
+markouts was found. This is a declared allocation convention, not a unique causal
+estimate of adverse selection or a time-local inventory-PnL decomposition.
+Adverse and drift terms can legitimately offset.
+
+Independent reconciliation in this audit checked **18 ledgers / 32,620 fills**:
+all fill/markout mids and per-fill components match cached cts-asof values;
+minute cash/position marks and 08/16 UTC funding paths match exactly. Maximum
+fee/net residual is 3.56e-15 USDT; daily/aggregate risk-statistic residual is
+4.27e-14. No negative markout indices were observed; selected markout ages are
+at most 111.5ms in the current files. These checks do not calibrate hypothetical
+fills or independently reconstruct the original book from raw data.
+
+**S3-010 — P3 / OPEN: the shipped verifier does not independently validate component semantics.**
+Locations: `research/backtest_verify.py:35-67`, particularly component sums 60-63.
+It checks cash/fee totals and sums saved attribution columns, but does not
+recompute every component's formula/markout lookup or the intermediate equity/
+funding path. Gross reconciliation alone cannot detect an incorrect markout:
+adverse and drift compensate. This audit's separate recomputation passes on the
+current files. Integrate such independent checks and a negative control that
+perturbs markouts/components without changing net. Runtime cache provenance is
+the existing S3-005 limitation, not a second newly proven corrupted-data finding.
+
+### Executed checks and disposition
+
+97 Python tests passed again. Fourteen recorded source hashes, fourteen post-run
+input hashes and 45 original artifact hashes match. The replay engine matches
+`a06100b` byte-for-byte. Two synthetic counterexamples and the raw-backed age
+diagnostic are archived; the original report/ledgers/PnL were not overwritten.
+The full three-day raw replay was not rerun and no corrected-result estimate is
+claimed. No C++ change/build or live account/order action was performed.
+Heuristic text scanning and manual review of ten execution/state/report files
+found no task-redirecting instruction; arbitrary obfuscation, binary content and
+all external page layers are outside that text check.
+
+## Original Sprint 3 execution disposition — 2026-12-10
 
 Protocol/engine frozen in `a06100b` before real PnL. Existing Bybit BTCUSDT data
 for Jan09..11 were replayed at 5/10/15 ms per feed/entry/cancel/response component,

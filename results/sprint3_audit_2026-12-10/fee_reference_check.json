@@ -1,0 +1,18 @@
+{
+  "checked_date": "2026-12-10 Europe/Berlin",
+  "vip_fee_source": "https://www.bybit.com/en/help-center/article/Trading-Fee-Structure",
+  "current_vip0_maker_bps": 2.0,
+  "current_vip0_taker_bps": 5.5,
+  "mm_source": "https://www.bybit.com/en/help-center/article/Introduction-to-the-Market-Maker-Incentive-Program",
+  "current_group1_mm_rebates_bps": [-0.2, -0.35, -0.5],
+  "published_mm_order_size_minimum_multiple": 10,
+  "published_consequence_wording": "Notification that order placement does not meet requirements; automatic per-fill rebate rejection is not established by this text",
+  "instrument_source": "https://api.bybit.com/v5/market/instruments-info?category=linear&symbol=BTCUSDT",
+  "current_min_order_qty_btc": 0.001,
+  "published_mm_size_threshold_btc": 0.01,
+  "simulated_order_qty_btc": 0.001,
+  "account_eligibility_verified": false,
+  "historical_january2024_terms_verified": false,
+  "interpretation": "Arithmetic what-if fee scenarios remain valid; published current program sizing does not support treating this one-lot policy as program-compliant without documented exceptional terms.",
+  "pro_page_refresh": "The archived Pro5/6 zero-fee source could not be opened in this audit; zero-maker remains an assumed scenario, not independently refreshed eligibility."
+}

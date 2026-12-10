@@ -2,6 +2,25 @@
 
 Updated: 2026-12-10 (Europe/Berlin). Engineering baseline audit: `66d0baa`.
 
+## Independent Sprint 3 audit status
+
+Review of `0a08a21`: six new OPEN findings, one P1 / three P2 / two P3
+(`AUDIT_LOG.md`, S3-006..011). ACK-triggered retries can reuse expired observations;
+terminal liquidation preempts simultaneous public events. The publication-only
+freshness gate also admits two real Jan09 timer times per delay with matching
+state older than 500ms, including a 3939ms publication-lag delta. Numerical PnL
+impact of these policy issues is unmeasured; original results are retained.
+
+P1 economic applicability: the current published MM program's 10x-minimum sizing
+criterion implies 0.01 BTC, whereas the simulated order is 0.001 BTC. Negative
+maker tariffs remain what-if repricings, not proof this policy qualifies for the
+program. Historical/account-specific exceptions are unverified.
+
+97 Python tests passed again. Independent checks of all 18 ledgers / 32,620 fills,
+90 daily / 30 aggregate scenarios found no cash/fee/attribution sign or arithmetic
+defect; minute marks/funding also reconcile. The frozen engine remains unchanged;
+no full replay or corrected PnL is claimed. Evidence: `results/sprint3_audit_2026-12-10/`.
+
 ## Sprint 3 complete: conditional deterministic execution baseline
 
 Protocol and Python replay engine were committed as `a06100b` before the first

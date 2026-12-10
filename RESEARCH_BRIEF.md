@@ -16,6 +16,15 @@ Historical C++ release/ASan/fatal-UBSan/TSan: 61 cases / 1,279,873 assertions pa
 C++ source and archived latency were unchanged in Sprints 2/3. Current Python
 suite: 97 tests passed. No benchmark or test proves exhaustive correctness.
 
+Independent execution audit (2026-12-10): all 18 ledgers / 32,620 fills and current
+accounting reconcile, but six findings remain open. ACK retries can bypass
+freshness, terminal ties violate the general event-order convention, and
+publication age can hide matching state almost four seconds old. Current MM
+program sizing implies 0.01 BTC versus simulated 0.001 BTC: negative-fee results
+are arithmetic scenarios, not validated program eligibility. Original engine/PnL
+remain unchanged; real-result effects of temporal-policy repairs are unmeasured.
+Details and priorities: `AUDIT_LOG.md`; probes: `results/sprint3_audit_2026-12-10/`.
+
 ## Data, prediction and causality
 
 Four BTCUSDT perpetual days, 2024-01-08..11: Bybit native orderbook500/trades and
