@@ -8,3 +8,9 @@ __pycache__/
 .pytest_cache/
 /.DS_Store
 *.dSYM/
+.DS_Store
+*.part
+.env*
+*.pem
+*.key
+/AGENTS.md

@@ -1,6 +1,21 @@
 # Project State
 
-Updated: 2026-12-10 (Europe/Berlin). Engineering baseline audit: `66d0baa`.
+Updated: 2026-12-28 (Europe/Berlin). Engineering baseline audit: `66d0baa`.
+
+## Fresh verification (2026-12-28)
+
+Clean clones; macOS 15.0 arm64 (Apple M3), Apple clang 15.0.0 (clang-1500.3.9.4),
+CMake 4.5.0, Python 3.12.14. Initial run at `5ab3d82`; code and tests are unchanged since.
+
+| Check | Result |
+| --- | --- |
+| Release | CTest 1/1; 61 cases / 1,279,873 assertions passed |
+| ASan + UBSan | CTest 2/2, including the negative control |
+| TSan | CTest 1/1 |
+| Python from `research/requirements.lock` | 130 passed |
+
+Not re-run: latency benchmarks and PnL replay; figures below are archived. GCC/Linux
+is not verified locally. A CI workflow exists but has not run on GitHub.
 
 ## Sprint 3 post-audit corrections and repeated replay
 

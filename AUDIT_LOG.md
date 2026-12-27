@@ -3,6 +3,15 @@
 Updated: 2026-12-10 (Europe/Berlin). Initial skeptical review of `473592f`;
 P1 resolution follows audit commit `66d0baa`.
 
+## Portfolio cleanup verification — 2026-12-28
+
+Release, ASan/UBSan and TSan builds and the 130 Python tests were re-run from clean
+clones and passed. No engine, research code, test or recorded result was changed.
+Corrected documentation: the brief still described S3-006..010 as open. No finding
+status changes. Not re-run: latency benchmarks and PnL replay. GCC/Linux is
+unverified until CI first runs. Nineteen evidence files under `results/` contain
+absolute local paths; they are retained unmodified as recorded evidence.
+
 ## Sprint 3 correction verification — 2026-12-10
 
 Code, regression tests and both corrected protocols were frozen in `18b58e6`

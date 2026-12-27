@@ -41,6 +41,7 @@ third_party/catch2/  Pinned Catch2 3.8.1 source, license and checksums
 docs/RESEARCH.md     Verified sources, alternatives and evidence limits
 results/sprint1/     Raw repetitions, environment and validation logs
 CMakeLists.txt       Strict C++20 build and separate sanitizer modes
+.github/workflows/ci.yml C++ Release/sanitizer and locked Python test jobs
 ```
 
 Future production modules will separate feed adapters, causal features, quoting, risk,

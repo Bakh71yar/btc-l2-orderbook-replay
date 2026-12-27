@@ -1,51 +1,89 @@
 # Special Bot
 
-A C++20 research core for a future microstructure market-making and lead-lag
-experiment. The fixed-point L2/SPSC core now has a guarded feed integration:
-generation-aware loss handling, bounded snapshot recovery, freshness checks and
-enforced decision-depth coverage. Deterministic tests and release microbenchmarks
-exercise these contracts. No live HTTP/WebSocket client, trading gateway,
-or demonstrated deployable alpha exists yet.
+**Offline market-microstructure research and simulation. This is not a live
+trading bot:** there is no WebSocket/REST client, exchange account integration or
+order gateway, and no claim of a deployable or profitable strategy.
 
-Sprint 2 adds real BTCUSDT archive research on Bybit/Binance for four consecutive
-days, with past-only features, purged expanding-window OOS evaluation and locked
-model choices. See [research reproduction](research/README.md),
-[actual results](results/sprint2/report.md) and [data quality](results/sprint2/data_quality.md).
-The recorded L2 feed is about 100 ms cadence; subcadence labels and unavailable
-observer receive times limit interpretation. Prediction evidence is not PnL.
+The repository contains two separate parts:
 
-Sprint 3 adds deterministic offline Python maker replay with integer principal,
-OBI5 quote skew, delayed order lifecycle, a restrictive L2 FIFO proxy and five
-maker-fee scenarios. Post-audit fixes enforce send-time freshness on all ACK paths,
-separate publication/matching/receive clocks and consistent terminal event ordering.
-130 Python tests passed, including repeated replay, partial execution and verifier
-negative controls. Existing three-day samples are strategy development, not new
-independent strategy validation.
+- **C++20 core** - a fixed-point (`int64_t`) L2 order book, a lock-free SPSC ring
+  and a recovery layer that withholds quotes after sequence gaps, stale data or
+  insufficient snapshot coverage. Exercised by tests and microbenchmarks.
+- **Python research** - a purged walk-forward study of order-book imbalance on four
+  days of public BTCUSDT data, and a deterministic maker replay with modeled
+  latency, queue position, fees and reconciled PnL attribution.
 
-One-lot negative-fee results are hypothetical: 0.001 BTC is below the current
-published MM order-size criterion. A separately frozen 0.010 BTC experiment models
-partial fills and meets sizing only; account/historical fee entitlement is not
-verified. See [execution contract](research/SPRINT3.md),
-[corrected report](results/sprint3/report.md), [size experiment](results/sprint3_size10/report.md)
-and [preserved original results](results/sprint3_original_0a08a21/report.md).
+The Python replay does not run on the C++ core; they are independent implementations.
+
+## Verification status
+
+Checked on 2026-12-28 from clean clones: macOS 15.0 arm64 (Apple M3), Apple clang
+15.0.0, CMake 4.5.0, Python 3.12.14.
+
+| Re-verified | Result |
+| --- | --- |
+| C++ Release | 61 test cases / 1,279,873 assertions passed |
+| C++ ASan + UBSan | Same suite passed, plus the sanitizer negative control |
+| C++ TSan | Same suite passed |
+| Python, fresh environment from `research/requirements.lock` | 130 tests passed |
+
+**Not re-run on that date:**
+
+- Latency benchmarks: figures in `PROJECT_STATE.md` are archived measurements.
+- PnL replay: figures in `results/` and the brief are archived outputs.
+- GCC/Linux: not verified locally; it is covered only by the
+  [CI workflow](.github/workflows/ci.yml) once that has run on GitHub.
+
+## Research result
+
+At the fixed 1 s horizon, five-level imbalance reduced out-of-sample MSE by about
+2.1% relative to an own-return control. In the replay at 10 ms per latency component
+and a 2 bp maker fee, the imbalance-skewed strategy still **lost** 32.74 USDT, versus
+83.41 USDT for the inventory-only baseline (one-lot orders, three days). Positive
+results appear only under zero-fee or rebate assumptions.
+
+## Limitations
+
+- **Data resolution:** the archived L2 feed updates about every 100 ms, while the
+  replay models 5/10/15 ms delays. Book changes and true queue position between
+  updates are unobserved, so differences between those delays are model sensitivity,
+  not evidence about real latency.
+- **Queue proxy:** FIFO position is estimated from displayed depth (2x at arrival,
+  advanced only by exact-price opposite trades). It is not calibrated to live fills
+  and is not a lower bound on PnL. Market impact is not modeled.
+- **Fees and funding:** maker fees from 2 bp to a -0.5 bp rebate are scenarios.
+  Account eligibility and January 2024 terms are unverified, and one-lot rebate
+  results are hypothetical. Funding is a stress charge, not historical funding.
+- **Sample:** three out-of-sample days, already inspected during development. There
+  is no independent strategy holdout, and Sharpe-type ratios are descriptive only.
+- **Timing:** archives have no observed receive timestamps; cross-exchange lead-lag
+  is not established.
+
+## Data and reproduction
+
+Raw exchange archives (Bybit, Binance) are **not included or redistributed**. The
+manifest records their sizes and hashes; [research/README.md](research/README.md)
+gives download and study steps. Derived results such as simulated fills are included.
+The test suites need no market data.
 
 ```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r research/requirements.lock
 .venv/bin/python -m pytest tests_python -q
-.venv/bin/python -m research.backtest
-.venv/bin/python -m research.backtest --protocol research/sprint3_size10_protocol.json --output results/sprint3_size10
-MPLCONFIGDIR=data/cache/matplotlib .venv/bin/python -m research.backtest_report
-MPLCONFIGDIR=data/cache/matplotlib .venv/bin/python -m research.backtest_report --output results/sprint3_size10
-.venv/bin/python -m research.backtest_verify
-.venv/bin/python -m research.backtest_verify --output results/sprint3_size10
 ```
 
-Replay uses existing local archives/caches and frozen Sprint 2 coefficients; it
-never downloads market data. It refuses to overwrite an existing daily/metadata
-output: choose a new output directory for another run. Report/verification refresh
-their derived summaries and fingerprints. Verification independently checks source
-mid lookups, attribution and equity/funding paths; archived tests.log supplies its
-test evidence. For a fresh directory, provide actual --tests-log/--replay-log paths
-as documented in research/SPRINT3.md.
+With the archives and prepared caches in place, run a replay into a new directory
+(existing outputs are never overwritten):
+
+```sh
+.venv/bin/python -m research.backtest --output results/my_replay
+```
+
+Reporting and verification steps are in the
+[execution contract](research/SPRINT3.md). Recorded outputs:
+[prediction study](results/sprint2/report.md), [one-lot replay](results/sprint3/report.md),
+[ten-lot replay](results/sprint3_size10/report.md) and the
+[pre-correction archive](results/sprint3_original_0a08a21/report.md).
 
 ## Build and test
 
@@ -129,5 +167,20 @@ not implemented; the recovery coordinator does not itself fetch REST responses.
 
 See [architecture](ARCHITECTURE.md), [research](docs/RESEARCH.md),
 [verified results](PROJECT_STATE.md), [audit](AUDIT_LOG.md), and
-[review brief](RESEARCH_BRIEF.md). Historical Sprint 1 results are preserved in
+[research brief](RESEARCH_BRIEF.md). Historical Sprint 1 results are preserved in
 `results/sprint1/`; the state document identifies the current measurement archive.
+
+## Provenance and license
+
+Implementation was carried out with an AI coding agent under the author's
+specification, architectural constraints, code review and verification.
+
+Three `text_precheck.json` files in `results/` keep the brief's former filename so
+that their recorded SHA-256 checksums remain valid.
+
+Commit IDs cited in the documents and in `results/` refer to the original development
+history. The published history was rewritten to clean up metadata, preserving commit
+order, dates and messages, so those IDs do not resolve there.
+
+Original code is under the [MIT License](LICENSE). Vendored Catch2 3.8.1 remains under
+its own [Boost Software License 1.0](third_party/catch2/LICENSE.txt).

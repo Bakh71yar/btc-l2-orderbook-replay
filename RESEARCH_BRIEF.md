@@ -1,6 +1,6 @@
 # Research Brief
 
-Updated: 2026-12-10. Offline C++20 engineering core, archival prediction research
+Updated: 2026-12-28 (documentation and test status; results dated 2026-12-10). Offline C++20 engineering core, archival prediction research
 and a deterministic Python maker replay. No live trading or demonstrated
 independent, deployable edge. No private-firm architecture/strategy is attributed.
 
@@ -12,17 +12,16 @@ L2/SPSC and guarded recovery/coverage. Sprint 2 evaluates OBI, VPIN-like toxicit
 and cross-venue information. Sprint 3 compares inventory-only quotes with OBI5
 reservation-price skew on the same inspected historical periods.
 
-Historical C++ release/ASan/fatal-UBSan/TSan: 61 cases / 1,279,873 assertions passed.
-C++ source and archived latency were unchanged in Sprints 2/3. Current Python
-suite: 130 tests passed. No benchmark or test proves exhaustive correctness.
+Re-verified 2026-12-28: C++ release, ASan/fatal-UBSan and TSan each passed 61 cases /
+1,279,873 assertions; Python passed 130 tests. Latency and PnL figures are archived
+and were not re-run on that date; GCC/Linux was not verified locally. No benchmark or test proves exhaustive correctness.
 
-Independent execution audit (2026-12-10): all 18 ledgers / 32,620 fills and current
-accounting reconcile, but six findings remain open. ACK retries can bypass
-freshness, terminal ties violate the general event-order convention, and
-publication age can hide matching state almost four seconds old. Current MM
-program sizing implies 0.01 BTC versus simulated 0.001 BTC: negative-fee results
-are arithmetic scenarios, not validated program eligibility. Original engine/PnL
-remain unchanged; real-result effects of temporal-policy repairs are unmeasured.
+An execution audit (2026-12-10) reconciled all 18 original ledgers / 32,620 fills but
+raised six findings. S3-006..010 (ACK-retry freshness, terminal event ties, hidden
+matching-state age, unenforced configuration, verifier independence) were fixed and
+the replay repeated. S3-011 (order sizing) is addressed by a separate ten-lot
+experiment; fee-program eligibility remains unverified. Calibration, independent
+holdout and historical fee/funding limitations (S3-001..005) remain open.
 Details and priorities: `AUDIT_LOG.md`; probes: `results/sprint3_audit_2026-12-10/`.
 
 ## Data, prediction and causality
