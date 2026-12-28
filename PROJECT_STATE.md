@@ -14,8 +14,9 @@ CMake 4.5.0, Python 3.12.14. Initial run at `5ab3d82`; code and tests are unchan
 | TSan | CTest 1/1 |
 | Python from `research/requirements.lock` | 130 passed |
 
-Not re-run: latency benchmarks and PnL replay; figures below are archived. GCC/Linux
-is not verified locally. A CI workflow exists but has not run on GitHub.
+Not re-run: latency benchmarks and PnL replay; figures below are archived. All four
+CI jobs passed on Ubuntu 24.04 (C++ jobs with GCC 13.3.0); the first green run is
+52366253421 on public commit `ee4c706`.
 
 ## Sprint 3 post-audit corrections and repeated replay
 

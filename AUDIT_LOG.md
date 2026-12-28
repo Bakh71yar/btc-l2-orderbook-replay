@@ -8,8 +8,9 @@ P1 resolution follows audit commit `66d0baa`.
 Release, ASan/UBSan and TSan builds and the 130 Python tests were re-run from clean
 clones and passed. No engine, research code, test or recorded result was changed.
 Corrected documentation: the brief still described S3-006..010 as open. No finding
-status changes. Not re-run: latency benchmarks and PnL replay. GCC/Linux is
-unverified until CI first runs. Nineteen evidence files under `results/` contain
+status changes. Not re-run: latency benchmarks and PnL replay. All four
+CI jobs passed on Ubuntu 24.04 (C++ jobs with GCC 13.3.0); the first green run is
+52366253421 on public commit `ee4c706`. Nineteen evidence files under `results/` contain
 absolute local paths; they are retained unmodified as recorded evidence.
 
 ## Sprint 3 correction verification — 2026-12-10
