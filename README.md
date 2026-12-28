@@ -27,12 +27,14 @@ Checked on 2026-12-28 from clean clones: macOS 15.0 arm64 (Apple M3), Apple clan
 | C++ TSan | Same suite passed |
 | Python, fresh environment from `research/requirements.lock` | 130 tests passed |
 
+[CI](.github/workflows/ci.yml) on Ubuntu 24.04 passed all four jobs: C++ Release,
+ASan+UBSan and TSan with GCC 13.3.0, and the locked Python 3.12 suite. The first green
+run was on commit [`ee4c706`](https://github.com/Bakh71yar/btc-l2-orderbook-replay/commit/ee4c706492c97c16344c48603c86cc0831b1a644).
+
 **Not re-run on that date:**
 
 - Latency benchmarks: figures in `PROJECT_STATE.md` are archived measurements.
 - PnL replay: figures in `results/` and the brief are archived outputs.
-- GCC/Linux: not verified locally; it is covered only by the
-  [CI workflow](.github/workflows/ci.yml) once that has run on GitHub.
 
 ## Research result
 
